@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, Expand, FileText, Forward, Languages, Minimize2, Paperclip, Reply, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, Expand, FileText, Forward, Languages, Minimize2, Paperclip, Reply, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -81,7 +81,7 @@ function formatSize(size?: number) {
   return `${(size / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export function MailDetail({ mail, onBack, onDeleted, onCompose, onDelete }: { mail?: ParsedMail | null; onBack?: () => void; onDeleted?: () => void; onCompose?: (draft: ComposeDraft) => void; onDelete?: (id: number) => Promise<unknown> | unknown }) {
+export function MailDetail({ mail, onBack, onDeleted, onCompose, onDelete, onPrevious, onNext, hasPrevious = false, hasNext = false }: { mail?: ParsedMail | null; onBack?: () => void; onDeleted?: () => void; onCompose?: (draft: ComposeDraft) => void; onDelete?: (id: number) => Promise<unknown> | unknown; onPrevious?: () => void; onNext?: () => void; hasPrevious?: boolean; hasNext?: boolean }) {
   const queryClient = useQueryClient();
   const [translation, setTranslation] = useState("");
   const [translating, setTranslating] = useState(false);
@@ -89,7 +89,7 @@ export function MailDetail({ mail, onBack, onDeleted, onCompose, onDelete }: { m
   const [fullscreen, setFullscreen] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
   const [displayMode, setDisplayMode] = useState<"original" | "fit">("fit");
-  const [remoteImages, setRemoteImages] = useState<"allow" | "block">("allow");
+  const [remoteImages, setRemoteImages] = useState<"allow" | "block">("block");
   const emlUrl = useMemo(() => (mail ? getDownloadEmlUrl(mail.raw || mail.message || mail.text || "") : ""), [mail]);
 
   useEffect(() => {
@@ -161,7 +161,7 @@ export function MailDetail({ mail, onBack, onDeleted, onCompose, onDelete }: { m
             <h2 className="line-clamp-2 text-xl font-bold tracking-tight lg:text-2xl">{subject}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{formatDate(mail.created_at)}</p>
           </div>
-          <Button variant="outline" size="sm" asChild><a href={emlUrl} download={`${mail.id}.eml`}><Download className="h-4 w-4" /> {T.download}</a></Button>
+          <div className="flex shrink-0 items-center gap-1.5"><Button variant="outline" size="icon" className="h-9 w-9" disabled={!hasPrevious} onClick={onPrevious} aria-label="上一封邮件"><ChevronLeft className="h-4 w-4" /></Button><Button variant="outline" size="icon" className="h-9 w-9" disabled={!hasNext} onClick={onNext} aria-label="下一封邮件"><ChevronRight className="h-4 w-4" /></Button><Button variant="outline" size="sm" asChild><a href={emlUrl} download={`${mail.id}.eml`}><Download className="h-4 w-4" /> {T.download}</a></Button></div>
         </div>
 
         <Card className="border-slate-200/70 bg-white/90 p-4 shadow-sm dark:bg-slate-950/90">
@@ -187,6 +187,8 @@ export function MailDetail({ mail, onBack, onDeleted, onCompose, onDelete }: { m
           <Button variant="outline" size="sm" onClick={() => setShowRaw((value) => !value)}><FileText className="h-4 w-4" /> {showRaw ? T.hideRaw : T.rawSource}</Button>
           <Button variant="destructive" size="sm" disabled={mutation.isPending} onClick={handleDelete}><Trash2 className="h-4 w-4" /> {T.delete}</Button>
         </div>
+
+        {remoteImages === "block" && !showText && <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><div className="font-semibold">已阻止远程图片</div><div className="mt-0.5 text-xs leading-5 opacity-80">这可以减少追踪像素泄露阅读状态。确认信任发件人后再加载图片。</div></div><Button variant="outline" size="sm" className="border-amber-300 bg-white text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-slate-950 dark:text-amber-200" onClick={() => setRemoteImages("allow")}>加载本封邮件图片</Button></div>}
 
         {!!mail.attachments?.length && <Card className="space-y-2 p-4"><div className="flex items-center gap-2 text-sm font-semibold"><Paperclip className="h-4 w-4" /> {T.attachments}</div><div className="flex flex-wrap gap-2">{mail.attachments.map((item, index) => item.url ? <Button key={`${item.filename}-${index}`} variant="outline" size="sm" asChild><a href={item.url} download={item.filename}>{item.filename || `attachment-${index + 1}`} {formatSize(item.size)}</a></Button> : <Badge key={`${item.filename}-${index}`} variant="secondary">{item.filename}</Badge>)}</div></Card>}
 

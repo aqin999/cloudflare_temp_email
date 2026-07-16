@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { MailOpen, Paperclip } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { RawMail } from "@/types/mail";
 import { extractName, formatDate, getInitial } from "@/utils/format";
-import { useMailboxStore } from "@/stores/mailbox-store";
+import { isMailRead, useMailboxStore } from "@/stores/mailbox-store";
 
 type MailListProps = {
   mails: RawMail[];
@@ -20,10 +20,14 @@ type MailListProps = {
   selectable?: boolean;
   selectedIds?: number[];
   onToggleSelected?: (id: number) => void;
+  onFilteredCountChange?: (count: number) => void;
+  onFilteredSelectionChange?: (mail: RawMail | null) => void;
 };
 
-export function MailList({ mails, selectedId, loading, query, onSelect, footer, selectable = false, selectedIds = [], onToggleSelected }: MailListProps) {
+export function MailList({ mails, selectedId, loading, query, onSelect, footer, selectable = false, selectedIds = [], onToggleSelected, onFilteredCountChange, onFilteredSelectionChange }: MailListProps) {
   const readMailIds = useMailboxStore((state) => state.readMailIds);
+  const unreadMailIds = useMailboxStore((state) => state.unreadMailIds);
+  const readThroughMailId = useMailboxStore((state) => state.readThroughMailId);
   const listDensity = useMailboxStore((state) => state.listDensity);
   const compact = listDensity === "compact";
   const markMailRead = useMailboxStore((state) => state.markMailRead);
@@ -34,6 +38,16 @@ export function MailList({ mails, selectedId, loading, query, onSelect, footer, 
     if (!keyword) return mails;
     return mails.filter((mail) => [mail.subject, mail.source, mail.address, mail.text].join(" ").toLowerCase().includes(keyword));
   }, [mails, query]);
+
+  useEffect(() => {
+    onFilteredCountChange?.(filtered.length);
+  }, [filtered.length, onFilteredCountChange]);
+
+  useEffect(() => {
+    if (!query?.trim() || loading) return;
+    if (!filtered.length) onFilteredSelectionChange?.(null);
+    else if (!selectedId || !filtered.some((mail) => mail.id === selectedId)) onFilteredSelectionChange?.(filtered[0]);
+  }, [filtered, loading, onFilteredSelectionChange, query, selectedId]);
 
   if (loading) {
     return (
@@ -52,8 +66,8 @@ export function MailList({ mails, selectedId, loading, query, onSelect, footer, 
           <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-900">
             <MailOpen className="h-5 w-5" />
           </div>
-          <div className="font-medium text-slate-700 dark:text-slate-200">暂无邮件</div>
-          <p className="mt-1 text-xs leading-5">当前页面没有邮件，或搜索条件没有匹配结果。</p>
+          <div className="font-medium text-slate-700 dark:text-slate-200">{query ? "没有匹配的邮件" : "暂无邮件"}</div>
+          <p className="mt-1 text-xs leading-5">{query ? "尝试缩短关键词，或搜索发件人和收件地址。" : "当前邮箱还没有收到邮件，可以稍后刷新重试。"}</p>
         </div>
       </div>
     );
@@ -65,7 +79,7 @@ export function MailList({ mails, selectedId, loading, query, onSelect, footer, 
         const selected = selectedId === mail.id;
         const checked = selectedIds.includes(mail.id);
         const sender = extractName(mail.source);
-        const read = readMailIds.includes(mail.id);
+        const read = isMailRead({ readMailIds, unreadMailIds, readThroughMailId }, mail.id);
 
         return (
           <div

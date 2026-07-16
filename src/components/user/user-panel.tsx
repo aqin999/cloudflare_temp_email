@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AtSign, CheckCircle2, Link2, LogOut, Mail, RefreshCw, ShieldCheck, UserRound } from "lucide-react";
+import { AtSign, CheckCircle2, Link2, LogOut, RefreshCw, ShieldCheck, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -190,20 +190,18 @@ export function UserPanel({ compact = false }: { compact?: boolean } = {}) {
     const needVerify = Boolean(openSettings.data?.enableMailVerify);
     const oauthProviders = openSettings.data?.oauth2ClientIDs || [];
     return (
-      <div className={cn("mx-auto overflow-hidden border bg-white shadow-2xl shadow-slate-200/70 dark:bg-slate-950", compact ? "max-w-xl rounded-[1.75rem]" : "grid max-w-6xl rounded-[2rem] lg:grid-cols-[minmax(0,0.95fr)_minmax(420px,1.05fr)]")}>
-        {!compact && <section className="relative hidden overflow-hidden bg-slate-950 p-8 text-white lg:block">
-          <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-emerald-400/20 blur-3xl" />
-          <div className="absolute -bottom-20 left-10 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
-          <div className="relative flex h-full flex-col justify-between gap-10">
+      <div className={cn("mx-auto overflow-hidden border bg-white shadow-lg shadow-slate-200/60 dark:bg-slate-950 dark:shadow-none", compact ? "max-w-xl rounded-xl" : "grid max-w-5xl rounded-xl lg:grid-cols-[minmax(0,0.9fr)_minmax(420px,1.1fr)]")}>
+        {!compact && <section className="hidden border-r bg-slate-50 p-8 text-slate-950 dark:bg-slate-900/35 dark:text-white lg:block">
+          <div className="flex h-full flex-col justify-between gap-10">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-1 text-sm text-emerald-200"><ShieldCheck className="h-4 w-4" /> 普通用户系统</div>
-              <h1 className="mt-8 text-4xl font-black leading-tight tracking-tight">登录后统一管理你的临时邮箱</h1>
-              <p className="mt-4 text-sm leading-7 text-slate-300">绑定多个邮箱地址，跨设备切换收件箱；如果账号拥有角色权限，也会同步 access_token 供后端权限校验使用。</p>
+              <div className="grid h-11 w-11 place-items-center rounded-lg bg-emerald-600 text-white"><ShieldCheck className="h-5 w-5" /></div>
+              <h1 className="mt-6 text-3xl font-bold leading-tight">统一管理多个临时邮箱</h1>
+              <p className="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-300">登录后可绑定、切换和转移邮箱地址，并在不同设备上恢复自己的收件工作区。</p>
             </div>
-            <div className="grid gap-3 text-sm text-slate-300">
-              <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4"><CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-400" />登录成功后自动保存用户 JWT。</div>
-              <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4"><CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-400" />支持绑定、切换、解绑、转移邮箱地址。</div>
-              <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4"><CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-400" />可与管理员入口和角色地址配置联动。</div>
+            <div className="divide-y border-y text-sm text-slate-600 dark:text-slate-300">
+              <div className="flex items-start gap-3 py-4"><CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-600" />登录成功后自动保存用户凭据。</div>
+              <div className="flex items-start gap-3 py-4"><CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-600" />支持绑定、切换、解绑和转移邮箱。</div>
+              <div className="flex items-start gap-3 py-4"><CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-600" />角色权限和邮箱状态保持同步。</div>
             </div>
           </div>
         </section>}
@@ -211,16 +209,15 @@ export function UserPanel({ compact = false }: { compact?: boolean } = {}) {
         <section className={cn("p-5 sm:p-8", compact ? "lg:p-8" : "lg:p-10")}>
           <div className={cn("mb-8", compact && "mb-6")}>
             <div className="flex items-center gap-3">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/25"><UserRound className="h-6 w-6" /></span>
+              <span className="grid h-11 w-11 place-items-center rounded-lg bg-emerald-600 text-white"><UserRound className="h-5 w-5" /></span>
               <div><h2 className="text-2xl font-black tracking-tight">{tab === "login" ? "用户登录" : "创建用户账号"}</h2><p className="mt-1 text-sm text-muted-foreground">登录后统一管理邮箱地址。</p></div>
             </div>
           </div>
 
-          <Card className="border-slate-200/80 shadow-sm">
-            <CardContent className="space-y-5 p-5 sm:p-6">
-              <div className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1 text-sm dark:bg-slate-900">
-                <button className={cn("rounded-xl px-3 py-2.5 font-semibold transition", tab === "login" && "bg-white text-emerald-700 shadow-sm dark:bg-slate-800")} onClick={() => setTab("login")}>登录</button>
-                <button className={cn("rounded-xl px-3 py-2.5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50", tab === "register" && "bg-white text-emerald-700 shadow-sm dark:bg-slate-800")} onClick={() => setTab("register")} disabled={!registrationEnabled}>注册</button>
+          <div className="space-y-5 rounded-xl border border-slate-200 p-5 dark:border-slate-800 sm:p-6">
+              <div className="grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-sm dark:bg-slate-900">
+                <button className={cn("rounded-md px-3 py-2.5 font-semibold transition", tab === "login" && "bg-white text-emerald-700 shadow-sm dark:bg-slate-800")} onClick={() => setTab("login")}>登录</button>
+                <button className={cn("rounded-md px-3 py-2.5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50", tab === "register" && "bg-white text-emerald-700 shadow-sm dark:bg-slate-800")} onClick={() => setTab("register")} disabled={!registrationEnabled}>注册</button>
               </div>
 
               <div className="space-y-3">
@@ -233,8 +230,7 @@ export function UserPanel({ compact = false }: { compact?: boolean } = {}) {
               {!!oauthProviders.length && <div className="space-y-2"><div className="text-center text-xs text-muted-foreground">或使用第三方登录</div><div className="grid gap-2">{oauthProviders.map((item) => <Button key={item.clientID} variant="outline" disabled>{item.name || "OAuth2"}</Button>)}</div></div>}
               {!registrationEnabled && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">后端当前关闭了普通用户注册。</p>}
               {message && <p className="rounded-xl border bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-900 dark:text-slate-200">{message}</p>}
-            </CardContent>
-          </Card>
+          </div>
         </section>
       </div>
     );
@@ -287,10 +283,7 @@ export function UserPanel({ compact = false }: { compact?: boolean } = {}) {
 
       {transferId && <Card className="border-amber-200 bg-amber-50/70 dark:border-amber-900 dark:bg-amber-950/20"><CardHeader><CardTitle>转移邮箱地址</CardTitle><CardDescription>转移后该邮箱会从当前账号移到目标用户账号。</CardDescription></CardHeader><CardContent className="space-y-3"><Input value={transferTarget} onChange={(e) => setTransferTarget(e.target.value)} placeholder="目标用户邮箱" /><div className="flex gap-2"><Button variant="destructive" disabled={transfer.isPending} onClick={() => transfer.mutate()}>{transfer.isPending ? "转移中..." : "确认转移"}</Button><Button variant="outline" onClick={() => setTransferId(null)}>取消</Button></div></CardContent></Card>}
 
-      <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><Mail className="h-5 w-5" />用户接口状态</CardTitle><CardDescription>调试用只读摘要，便于确认后端连接是否成功。</CardDescription></CardHeader>
-        <CardContent><Textarea readOnly className="min-h-[140px] font-mono text-xs" value={JSON.stringify({ user: userInfo || null, boundAddressCount: rows.length }, null, 2)} /></CardContent>
-      </Card>
+      <details className="overflow-hidden rounded-xl border bg-white shadow-sm dark:bg-slate-950"><summary className="cursor-pointer px-5 py-4 text-sm font-semibold">用户接口诊断信息</summary><div className="border-t p-4"><Textarea readOnly className="min-h-[140px] font-mono text-xs" value={JSON.stringify({ user: userInfo || null, boundAddressCount: rows.length }, null, 2)} /></div></details>
     </div>
   );
 }

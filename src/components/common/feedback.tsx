@@ -26,12 +26,12 @@ export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChan
     <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-t bg-white/95 px-3 text-xs text-muted-foreground backdrop-blur dark:bg-slate-950/95">
       <span className="whitespace-nowrap font-medium">{start}-{end} / {total}</span>
       <div className="flex items-center gap-1.5">
-        <select value={pageSize} onChange={(event) => { onPageSizeChange(Number(event.target.value)); onPageChange(1); }} className="h-8 rounded-lg border bg-transparent px-2 text-xs">
+        <select aria-label="每页数量" value={pageSize} onChange={(event) => { onPageSizeChange(Number(event.target.value)); onPageChange(1); }} className="h-8 rounded-lg border bg-transparent px-2 text-xs">
           {[10, 20, 50].map((size) => <option key={size} value={size}>{size} 条/页</option>)}
         </select>
-        <Button variant="outline" size="icon" disabled={!hasPrev} onClick={() => onPageChange(Math.max(1, page - 1))}><ChevronLeft className="h-4 w-4" /></Button>
+        <Button variant="outline" size="icon" aria-label="上一页" disabled={!hasPrev} onClick={() => onPageChange(Math.max(1, page - 1))}><ChevronLeft className="h-4 w-4" /></Button>
         <Badge variant="secondary" className="h-8 rounded-lg px-2.5">{page}</Badge>
-        <Button variant="outline" size="icon" disabled={!hasNext} onClick={() => onPageChange(page + 1)}><ChevronRight className="h-4 w-4" /></Button>
+        <Button variant="outline" size="icon" aria-label="下一页" disabled={!hasNext} onClick={() => onPageChange(page + 1)}><ChevronRight className="h-4 w-4" /></Button>
       </div>
     </div>
   );

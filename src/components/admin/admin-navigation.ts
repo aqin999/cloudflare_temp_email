@@ -26,7 +26,7 @@ export const adminTabs: AdminTabItem[] = [
 ];
 
 export const adminTabMeta: Record<AdminTab, AdminTabMeta> = {
-  dashboard: { group: "总览", description: "查看系统状态、最近邮件、发件趋势和快捷入口。" },
+  dashboard: { group: "总览", description: "查看后端真实统计、最近邮件和常用管理入口。" },
   addresses: { group: "邮箱管理", description: "查询、查看凭据、清空记录和删除邮箱地址。" },
   create: { group: "邮箱管理", description: "由管理员直接创建新的邮箱地址。" },
   mails: { group: "邮件管理", description: "查看、筛选和删除全站收件。" },

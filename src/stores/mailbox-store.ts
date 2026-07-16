@@ -11,8 +11,11 @@ interface MailboxState {
   listMode: "paged" | "infinite";
   listDensity: "comfortable" | "compact";
   readMailIds: number[];
+  unreadMailIds: number[];
+  readThroughMailId: number | null;
   markMailRead: (id: number) => void;
   markMailUnread: (id: number) => void;
+  markAllMailRead: (latestMailId: number) => void;
   clearReadMailIds: () => void;
   setListMode: (mode: "paged" | "infinite") => void;
   setListDensity: (density: "comfortable" | "compact") => void;
@@ -34,9 +37,29 @@ export const useMailboxStore = create<MailboxState>()(
       listMode: "paged",
       listDensity: "comfortable",
       readMailIds: [],
-      markMailRead: (id) => set((state) => ({ readMailIds: state.readMailIds.includes(id) ? state.readMailIds : [...state.readMailIds, id].slice(-2000) })),
-      markMailUnread: (id) => set((state) => ({ readMailIds: state.readMailIds.filter((item) => item !== id) })),
-      clearReadMailIds: () => set({ readMailIds: [] }),
+      unreadMailIds: [],
+      readThroughMailId: null,
+      markMailRead: (id) => set((state) => ({
+        readMailIds: state.readThroughMailId !== null && id <= state.readThroughMailId
+          ? state.readMailIds
+          : state.readMailIds.includes(id) ? state.readMailIds : [...state.readMailIds, id].slice(-2000),
+        unreadMailIds: state.unreadMailIds.filter((item) => item !== id),
+      })),
+      markMailUnread: (id) => set((state) => ({
+        readMailIds: state.readMailIds.filter((item) => item !== id),
+        unreadMailIds: state.readThroughMailId !== null && id <= state.readThroughMailId
+          ? state.unreadMailIds.includes(id) ? state.unreadMailIds : [...state.unreadMailIds, id].slice(-2000)
+          : state.unreadMailIds.filter((item) => item !== id),
+      })),
+      markAllMailRead: (latestMailId) => set((state) => {
+        const readThroughMailId = Math.max(state.readThroughMailId ?? 0, latestMailId);
+        return {
+          readThroughMailId,
+          readMailIds: state.readMailIds.filter((id) => id > readThroughMailId),
+          unreadMailIds: state.unreadMailIds.filter((id) => id > readThroughMailId),
+        };
+      }),
+      clearReadMailIds: () => set({ readMailIds: [], unreadMailIds: [], readThroughMailId: null }),
       setListMode: (mode) => set({ listMode: mode }),
       setListDensity: (density) => set({ listDensity: density }),
       setCurrentMailId: (id) => set({ currentMailId: id }),
@@ -45,9 +68,14 @@ export const useMailboxStore = create<MailboxState>()(
       setAutoRefresh: (enabled) => set({ autoRefresh: enabled }),
       setNotificationsEnabled: (enabled) => set({ notificationsEnabled: enabled }),
     }),
-    { name: "mailbox-store", partialize: (state) => ({ darkMode: state.darkMode, sidebarOpen: state.sidebarOpen, autoRefresh: state.autoRefresh, notificationsEnabled: state.notificationsEnabled, listMode: state.listMode, listDensity: state.listDensity, readMailIds: state.readMailIds }) }
+    { name: "mailbox-store", partialize: (state) => ({ darkMode: state.darkMode, sidebarOpen: state.sidebarOpen, autoRefresh: state.autoRefresh, notificationsEnabled: state.notificationsEnabled, listMode: state.listMode, listDensity: state.listDensity, readMailIds: state.readMailIds, unreadMailIds: state.unreadMailIds, readThroughMailId: state.readThroughMailId }) }
   )
 );
+
+export function isMailRead(state: Pick<MailboxState, "readMailIds" | "unreadMailIds" | "readThroughMailId">, id: number) {
+  if (state.unreadMailIds.includes(id)) return false;
+  return state.readMailIds.includes(id) || (state.readThroughMailId !== null && id <= state.readThroughMailId);
+}
 
 export interface MailboxViewModel {
   mails: ParsedMail[];

@@ -3,11 +3,10 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BarChart3, Ban, Bot, CheckSquare, Copy, Database, Eye, EyeOff, Globe2, Inbox, KeyRound, MailCheck, MailPlus, MessageCircle, Play, Radio, RefreshCw, Save, Search, Send, ServerCog, Settings, Shield, ShieldCheck, Square, Trash2, UserCog, Users, Wand2, Webhook, Wrench, X } from "lucide-react";
+import { Ban, Bot, CheckSquare, Copy, Database, Eye, EyeOff, Globe2, KeyRound, MailCheck, MailPlus, MessageCircle, MoreHorizontal, Play, Radio, RefreshCw, Save, Search, Send, ServerCog, Settings, Shield, ShieldCheck, Square, Trash2, UserCog, Users, Wand2, Webhook, Wrench, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MailDetail } from "@/components/mail/mail-detail";
 import { SentDetail } from "@/components/mail/sent-detail";
 import { useOpenSettings } from "@/hooks/use-address";
@@ -25,10 +25,12 @@ import { formatDate } from "@/utils/format";
 import { parseSentPayload } from "@/utils/sent-mail";
 import { hashPassword } from "@/utils/password";
 import type { AdminAddress, AdminUser } from "@/types/admin";
-import type { ParsedMail, SentMail } from "@/types/mail";
-import { clearAdminAddressInbox, clearAdminAddressSent, createAdminAddress, createAdminUser, deleteAdminAddress, deleteAdminMail, deleteAdminSendboxMail, deleteAdminUser, fetchAdminAccountSettings, fetchAdminAddresses, fetchAdminAddressSenders, fetchAdminAiExtractSettings, fetchAdminAutoCleanup, fetchAdminDbVersion, fetchAdminIpBlacklistSettings, fetchAdminMails, fetchAdminMailWebhookSettings, fetchAdminOauth2Settings, fetchAdminRoleAddressConfig, fetchAdminSendbox, fetchAdminStatistics, fetchAdminTelegramSettings, fetchAdminTelegramStatus, fetchAdminUnknownMails, fetchAdminUserRoles, fetchAdminUsers, fetchAdminUserSettings, fetchAdminWebhookSettings, fetchWorkerConfig, initializeAdminDb, initAdminTelegram, migrateAdminDb, resetAdminUserPassword, runAdminCleanup, saveAdminAccountSettings, saveAdminAiExtractSettings, saveAdminAutoCleanup, saveAdminIpBlacklistSettings, saveAdminMailWebhookSettings, saveAdminOauth2Settings, saveAdminRoleAddressConfig, saveAdminTelegramSettings, saveAdminUserSettings, saveAdminWebhookSettings, sendMailByAdmin, sendMailByAdminBinding, showAdminAddressCredential, testAdminMailWebhookSettings, updateAdminAddressSender, deleteAdminAddressSender, updateAdminUserRole } from "@/lib/api/admin";
+import type { RawMail, SentMail } from "@/types/mail";
+import { summarizeMail } from "@/utils/mail-summary";
+import { clearAdminAddressInbox, clearAdminAddressSent, createAdminAddress, createAdminUser, deleteAdminAddress, deleteAdminMail, deleteAdminSendboxMail, deleteAdminUser, fetchAdminAccountSettings, fetchAdminAddresses, fetchAdminAddressSenders, fetchAdminAiExtractSettings, fetchAdminAutoCleanup, fetchAdminDbVersion, fetchAdminIpBlacklistSettings, fetchAdminMails, fetchAdminMailWebhookSettings, fetchAdminOauth2Settings, fetchAdminRoleAddressConfig, fetchAdminSendbox, fetchAdminTelegramSettings, fetchAdminTelegramStatus, fetchAdminUnknownMails, fetchAdminUserRoles, fetchAdminUsers, fetchAdminUserSettings, fetchAdminWebhookSettings, fetchWorkerConfig, initializeAdminDb, initAdminTelegram, migrateAdminDb, resetAdminUserPassword, runAdminCleanup, saveAdminAccountSettings, saveAdminAiExtractSettings, saveAdminAutoCleanup, saveAdminIpBlacklistSettings, saveAdminMailWebhookSettings, saveAdminOauth2Settings, saveAdminRoleAddressConfig, saveAdminTelegramSettings, saveAdminUserSettings, saveAdminWebhookSettings, sendMailByAdmin, sendMailByAdminBinding, showAdminAddressCredential, testAdminMailWebhookSettings, updateAdminAddressSender, deleteAdminAddressSender, updateAdminUserRole } from "@/lib/api/admin";
 
 import { AdminSectionFrame, AdminShell, useAdminAuthActions } from "@/components/admin/admin-shell";
+import { Dashboard } from "@/components/admin/dashboard-panel";
 import { adminTabRouteMap, getAdminTabFromPath } from "@/components/admin/admin-navigation";
 import type { AdminTab, ComposeDraft } from "@/components/admin/admin-types";
 
@@ -101,7 +103,10 @@ function ConfirmButton({ title, description, children, onConfirm, variant = "des
 }
 
 function BatchActionBar({ selected, totalOnPage, allPageSelected, onSelectPage, onClear, actions }: { selected: number; totalOnPage: number; allPageSelected?: boolean; onSelectPage: () => void; onClear: () => void; actions?: React.ReactNode }) {
-  return <div className="flex flex-col gap-2 rounded-2xl border border-dashed bg-slate-50/80 p-3 text-sm dark:border-slate-800 dark:bg-slate-900/40 sm:flex-row sm:items-center sm:justify-between"><div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" size="sm" disabled={!totalOnPage} onClick={onSelectPage}>{allPageSelected ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}{allPageSelected ? "本页已全选" : "全选本页"}</Button><Button type="button" variant="outline" size="sm" disabled={!selected} onClick={onClear}><X className="h-4 w-4" />取消全选</Button>{selected > 0 ? actions : null}</div><Badge variant={selected ? "default" : "secondary"} className="w-fit">已选择：{selected}</Badge></div>;
+  if (!selected) {
+    return <div className="flex min-h-11 items-center rounded-lg border bg-slate-50/60 px-2 dark:border-slate-800 dark:bg-slate-900/35"><Button type="button" variant="ghost" size="sm" disabled={!totalOnPage} onClick={onSelectPage}><Square className="h-4 w-4" />选择本页</Button><span className="ml-auto px-2 text-xs text-muted-foreground">本页 {totalOnPage} 项</span></div>;
+  }
+  return <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2 dark:border-emerald-900 dark:bg-emerald-950/25"><Badge className="rounded-md">已选择 {selected} 项</Badge><Button type="button" variant="outline" size="sm" disabled={!totalOnPage} onClick={onSelectPage}>{allPageSelected ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}{allPageSelected ? "本页已全选" : "全选本页"}</Button><Button type="button" variant="outline" size="sm" onClick={onClear}><X className="h-4 w-4" />取消</Button><div className="ml-auto flex flex-wrap gap-2">{actions}</div></div>;
 }
 function PromptButton({ title, description, placeholder, children, onConfirm }: { title: string; description?: string; placeholder?: string; children: React.ReactNode; onConfirm: (value: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -109,67 +114,14 @@ function PromptButton({ title, description, placeholder, children, onConfirm }: 
   return <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setValue(""); }}><Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>{children}</Button><DialogContent><DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{description}</DialogDescription></DialogHeader><Input value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder} type="password" autoFocus /><DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>取消</Button><Button disabled={!value.trim()} onClick={() => { const next = value.trim(); setOpen(false); setValue(""); onConfirm(next); }}>确认</Button></DialogFooter></DialogContent></Dialog>;
 }
 
-export function Dashboard() {
-  const stats = useQuery({ queryKey: ["admin", "statistics"], queryFn: fetchAdminStatistics, retry: false });
-  const recentInbox = useQuery({ queryKey: ["admin", "dashboard", "recent-inbox"], queryFn: async () => { const data = await fetchAdminMails(5, 0, ""); return Promise.all((data.results || []).map(parseMail)); }, retry: false });
-  const recentSent = useQuery({ queryKey: ["admin", "dashboard", "recent-sent"], queryFn: () => fetchAdminSendbox(5, 0, ""), retry: false });
-  const healthState = stats.isError ? "异常" : stats.isFetching ? "同步中" : "在线";
-  const cards = [
-    { label: "邮箱地址", value: stats.data?.addressCount, icon: Database, tone: "emerald", desc: "可用地址总量" },
-    { label: "收件数量", value: stats.data?.mailCount, icon: Inbox, tone: "blue", desc: "全站累计收件" },
-    { label: "发件数量", value: stats.data?.sendMailCount, icon: Send, tone: "cyan", desc: "全站累计发件" },
-    { label: "用户数", value: stats.data?.userCount, icon: Users, tone: "violet", desc: "普通用户账号" },
-    { label: "7 天活跃地址", value: stats.data?.activeAddressCount7days, icon: BarChart3, tone: "amber", desc: "近期活跃度" },
-    { label: "30 天活跃地址", value: stats.data?.activeAddressCount30days, icon: BarChart3, tone: "rose", desc: "月度活跃度" },
-  ] as const;
-  const totalMail = Number(stats.data?.mailCount || 0) + Number(stats.data?.sendMailCount || 0);
-  const activeRate = stats.data?.addressCount ? Math.round((Number(stats.data?.activeAddressCount30days || 0) / Number(stats.data.addressCount)) * 100) : 0;
-  return <div className="space-y-5">
-    <div className="grid gap-4 xl:grid-cols-[1.35fr_0.65fr]">
-      <Card className="overflow-hidden border-slate-200/70 bg-gradient-to-br from-white via-slate-50 to-emerald-50/60 text-slate-950 shadow-sm dark:border-slate-800 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950 dark:text-white">
-        <CardContent className="p-6">
-          <div className="flex flex-wrap items-center gap-2"><Badge variant="secondary" className="dark:bg-white/10 dark:text-white dark:hover:bg-white/10">系统概览</Badge><Badge className={cn("border", healthState === "在线" ? "bg-emerald-600" : healthState === "同步中" ? "bg-amber-500" : "bg-red-600")}>API {healthState}</Badge></div>
-          <h2 className="mt-4 text-2xl font-black tracking-tight">后台运行状态{healthState === "异常" ? "需要检查" : "正常"}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground dark:text-slate-300">集中查看地址、邮件、用户、活跃度和最近动态。刷新会同步当前后台页与活跃查询，并给出明确反馈。</p>
-          <div className="mt-5 grid gap-3 sm:grid-cols-3"><MiniStat label="邮件总量" value={totalMail} /><MiniStat label="30 天活跃率" value={`${activeRate}%`} /><MiniStat label="管理状态" value={healthState} /></div>
-        </CardContent>
-      </Card>
-      <Card className="border-slate-200/70 bg-white/95 shadow-sm dark:bg-slate-950/95"><CardHeader><CardTitle className="text-base">快捷操作</CardTitle><CardDescription>常用后台入口</CardDescription></CardHeader><CardContent className="grid gap-2"><Button variant="outline" onClick={() => location.assign("/admin/address")}>管理邮箱地址</Button><Button variant="outline" onClick={() => location.assign("/admin/mails")}>查看所有邮件</Button><Button variant="outline" onClick={() => location.assign("/admin/advanced")}>打开高级功能</Button></CardContent></Card>
-    </div>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{cards.map(({ label, value, icon: Icon, tone, desc }) => <Card key={label} className="group border-slate-200/70 bg-white/95 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-slate-950/95"><CardContent className="flex items-start justify-between gap-4 p-5"><div><div className="text-sm text-muted-foreground">{label}</div><div className="mt-2 text-3xl font-black tracking-tight">{stats.isLoading ? "--" : value ?? 0}</div><div className="mt-2 text-xs text-muted-foreground">{desc}</div></div><div className={cn("grid h-12 w-12 place-items-center rounded-2xl", tone === "emerald" && "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40", tone === "blue" && "bg-blue-50 text-blue-700 dark:bg-blue-950/40", tone === "cyan" && "bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40", tone === "violet" && "bg-violet-50 text-violet-700 dark:bg-violet-950/40", tone === "amber" && "bg-amber-50 text-amber-700 dark:bg-amber-950/40", tone === "rose" && "bg-rose-50 text-rose-700 dark:bg-rose-950/40")}><Icon className="h-6 w-6" /></div></CardContent></Card>)}</div>
-    <div className="grid gap-4 xl:grid-cols-2">
-      <RecentMailCard title="最近 5 封收件" loading={recentInbox.isLoading} error={recentInbox.error?.message} items={(recentInbox.data || []).map((mail) => ({ id: mail.id, subject: mail.subject || "无主题", meta: `${mail.source || "未知来源"} · ${mail.address || "未知地址"}`, time: mail.created_at }))} empty="暂无最近收件" />
-      <RecentMailCard title="最近 5 封发件" loading={recentSent.isLoading} error={recentSent.error?.message} items={(recentSent.data?.results || []).map((mail: any) => { const item = parseSentPayload(mail); return { id: mail.id, subject: item.subject || "无主题", meta: `${item.from || "未知发件人"} → ${item.to || "未知收件人"}`, time: mail.created_at }; })} empty="暂无最近发件" />
-      <EstimatedTrendCard inbox={(recentInbox.data || []).map((mail) => mail.created_at)} sent={(recentSent.data?.results || []).map((mail: any) => mail.created_at)} />
-    </div>
-  </div>;
-}
-
-function EstimatedTrendCard({ inbox, sent }: { inbox: Array<string | undefined>; sent: Array<string | undefined> }) {
-  const days = Array.from({ length: 7 }).map((_, index) => {
-    const date = new Date();
-    date.setDate(date.getDate() - (6 - index));
-    const key = date.toISOString().slice(0, 10);
-    const inboxCount = inbox.filter((item) => item?.slice(0, 10) === key).length;
-    const sentCount = sent.filter((item) => item?.slice(0, 10) === key).length;
-    return { key, label: `${date.getMonth() + 1}/${date.getDate()}`, inboxCount, sentCount, total: inboxCount + sentCount };
-  });
-  const max = Math.max(1, ...days.map((item) => item.total));
-  return <Card className="border-slate-200/70 bg-white/95 shadow-sm dark:bg-slate-950/95 xl:col-span-2"><CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-base"><BarChart3 className="h-4 w-4 text-emerald-600" /> 最近 7 天邮件趋势</CardTitle><CardDescription>基于当前 Dashboard 已获取的最近邮件估算；如后端增加统计接口，可直接替换为真实聚合数据。</CardDescription></CardHeader><CardContent><div className="flex h-40 items-end gap-3 rounded-2xl border bg-slate-50 p-4 dark:bg-slate-900/30">{days.map((item) => <div key={item.key} className="flex min-w-0 flex-1 flex-col items-center gap-2"><div className="flex h-24 w-full items-end justify-center gap-1"><span className="w-3 rounded-t bg-emerald-500" style={{ height: `${Math.max(6, (item.inboxCount / max) * 100)}%` }} title={`收件 ${item.inboxCount}`} /><span className="w-3 rounded-t bg-cyan-500" style={{ height: `${Math.max(6, (item.sentCount / max) * 100)}%` }} title={`发件 ${item.sentCount}`} /></div><div className="truncate text-[11px] text-muted-foreground">{item.label}</div></div>)}</div><div className="mt-3 flex gap-4 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-emerald-500" />收件</span><span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-cyan-500" />发件</span></div></CardContent></Card>;
-}
-
-function RecentMailCard({ title, items, loading, error, empty }: { title: string; items: Array<{ id: number; subject: string; meta: string; time?: string }>; loading?: boolean; error?: string; empty: string }) {
-  return <Card className="border-slate-200/70 bg-white/95 shadow-sm dark:bg-slate-950/95"><CardHeader className="pb-3"><CardTitle className="flex items-center gap-2 text-base"><MailCheck className="h-4 w-4 text-emerald-600" /> {title}</CardTitle><CardDescription>用于快速判断最新邮件流转是否正常。</CardDescription></CardHeader><CardContent>{loading && <LoadingText />}{error && <ErrorBox message={error} />}{!loading && !error && <div className="divide-y rounded-2xl border bg-slate-50/60 dark:bg-slate-900/30">{items.length ? items.map((item) => <div key={item.id} className="flex items-start justify-between gap-3 p-3"><div className="min-w-0"><div className="truncate text-sm font-semibold">{item.subject}</div><div className="mt-1 truncate text-xs text-muted-foreground">{item.meta}</div></div><div className="shrink-0 text-xs text-muted-foreground">{formatDate(item.time)}</div></div>) : <EmptyText text={empty} />}</div>}</CardContent></Card>;
-}
-
-function MiniStat({ label, value }: { label: string; value: React.ReactNode }) { return <div className="rounded-2xl border bg-slate-50 p-3 dark:border-white/10 dark:bg-white/5"><div className="text-xs text-muted-foreground dark:text-slate-400">{label}</div><div className="mt-1 text-lg font-bold">{value}</div></div>; }
-
 export function AddressManager({ onOpenMails, onOpenSendbox }: { onOpenMails: (address: string) => void; onOpenSendbox: (address: string) => void }) {
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
+  const [searchDraft, setSearchDraft] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [credential, setCredential] = useState("");
+  const [credential, setCredential] = useState<{ address: string; jwt: string } | null>(null);
+  const [credentialCopied, setCredentialCopied] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [total, setTotal] = useState(0);
   const list = useQuery({ queryKey: ["admin", "addresses", page, pageSize, query], queryFn: () => fetchAdminAddresses(pageSize, (page - 1) * pageSize, query), retry: false });
@@ -179,7 +131,6 @@ export function AddressManager({ onOpenMails, onOpenSendbox }: { onOpenMails: (a
   }, [list.data?.count, page]);
   const rows = list.data?.results || [];
   const allPageSelected = rows.length > 0 && rows.every((row) => selectedIds.includes(row.id));
-  const selectedRows = rows.filter((row) => selectedIds.includes(row.id));
   const toggleSelected = (id: number) => setSelectedIds((prev) => prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]);
   const selectPage = () => setSelectedIds((prev) => Array.from(new Set([...prev, ...rows.map((row) => row.id)])));
   const clearSelection = () => setSelectedIds([]);
@@ -191,9 +142,162 @@ export function AddressManager({ onOpenMails, onOpenSendbox }: { onOpenMails: (a
   const batchClearInbox = useMutation({ mutationFn: async (ids: number[]) => { await Promise.all(ids.map((id) => clearAdminAddressInbox(id))); }, onSuccess: invalidateAddresses });
   const batchClearSent = useMutation({ mutationFn: async (ids: number[]) => { await Promise.all(ids.map((id) => clearAdminAddressSent(id))); }, onSuccess: invalidateAddresses });
   const batchPending = batchDelete.isPending || batchClearInbox.isPending || batchClearSent.isPending;
-  const showCredential = async (id: number) => setCredential((await showAdminAddressCredential(id)).jwt);
+  const credentialMutation = useMutation({
+    mutationFn: async (row: AdminAddress) => ({ address: row.name, jwt: (await showAdminAddressCredential(row.id)).jwt }),
+    onSuccess: (data) => { setCredential(data); setCredentialCopied(false); },
+  });
+  const applySearch = () => { setPage(1); setQuery(searchDraft.trim()); };
+  const actionError = credentialMutation.error || del.error || clearInbox.error || clearSent.error || batchDelete.error || batchClearInbox.error || batchClearSent.error;
   useEffect(() => { setSelectedIds([]); }, [page, pageSize, query]);
-  return <Card><CardHeader><CardTitle>邮箱地址管理</CardTitle><CardDescription>查询、查看凭据、清空收件/发件记录或删除地址。</CardDescription></CardHeader><CardContent className="space-y-4"><div className="flex gap-2"><Input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { setPage(1); void list.refetch(); } }} placeholder="搜索邮箱地址" /><Button onClick={() => { setPage(1); void list.refetch(); }}><Search className="h-4 w-4" /> 查询</Button></div><BatchActionBar selected={selectedIds.length} totalOnPage={rows.length} allPageSelected={allPageSelected} onSelectPage={selectPage} onClear={clearSelection} actions={<><ConfirmButton title="批量删除邮箱地址" description={`确认删除选中的 ${selectedIds.length} 个邮箱地址？`} onConfirm={() => batchDelete.mutate(selectedIds)} variant="outline" className="border-red-200 text-red-600 hover:bg-red-50">批量删除</ConfirmButton><ConfirmButton title="批量清空收件箱" description={`确认清空选中 ${selectedIds.length} 个地址的收件记录？`} onConfirm={() => batchClearInbox.mutate(selectedIds)} variant="outline" className="border-amber-200 text-amber-700 hover:bg-amber-50">批量清空收件箱</ConfirmButton><ConfirmButton title="批量清空发件箱" description={`确认清空选中 ${selectedIds.length} 个地址的发件记录？`} onConfirm={() => batchClearSent.mutate(selectedIds)} variant="outline" className="border-amber-200 text-amber-700 hover:bg-amber-50">批量清空发件箱</ConfirmButton></>} />{batchPending && <LoadingText text="正在执行批量操作..." />}{(batchDelete.isError || batchClearInbox.isError || batchClearSent.isError) && <ErrorBox message={(batchDelete.error || batchClearInbox.error || batchClearSent.error)?.message || "批量操作失败"} />}{credential && <InfoPanel title="地址凭据 JWT"><div className="break-all text-xs text-muted-foreground">{credential}</div><Button className="mt-2" size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(credential)}><Copy className="h-4 w-4" /> 复制</Button></InfoPanel>}<TableScrollHint /><div className="overflow-x-auto rounded-2xl border bg-white shadow-sm dark:bg-slate-950"><Table className="min-w-[980px]"><TableHeader><TableRow><TableHead className="w-12"><button type="button" className="grid h-8 w-8 place-items-center rounded-lg border text-emerald-600 hover:bg-emerald-50" onClick={allPageSelected ? clearSelection : selectPage} title={allPageSelected ? "取消全选" : "全选本页"}>{allPageSelected ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}</button></TableHead><TableHead>ID</TableHead><TableHead>地址</TableHead><TableHead>收件</TableHead><TableHead>发件</TableHead><TableHead>来源</TableHead><TableHead>更新</TableHead><TableHead>操作</TableHead></TableRow></TableHeader><TableBody>{rows.map((row: AdminAddress) => { const checked = selectedIds.includes(row.id); return <TableRow key={row.id} className={checked ? "bg-emerald-50/60 dark:bg-emerald-950/20" : undefined}><TableCell><input type="checkbox" className="h-4 w-4 accent-emerald-600" checked={checked} onChange={() => toggleSelected(row.id)} aria-label={`选择 ${row.name}`} /></TableCell><TableCell className="font-mono">#{row.id}</TableCell><TableCell className="font-medium">{row.name}</TableCell><TableCell><button type="button" className="rounded-full outline-none transition hover:scale-105 focus:ring-2 focus:ring-emerald-500" title={`查看 ${row.name} 的收件箱`} onClick={() => onOpenMails(row.name)}><Badge variant="secondary" className="cursor-pointer hover:bg-emerald-100 hover:text-emerald-700 dark:hover:bg-emerald-950 dark:hover:text-emerald-300">{row.mail_count || 0}</Badge></button></TableCell><TableCell><button type="button" className="rounded-full outline-none transition hover:scale-105 focus:ring-2 focus:ring-emerald-500" title={`查看 ${row.name} 的发件箱`} onClick={() => onOpenSendbox(row.name)}><Badge variant="secondary" className="cursor-pointer hover:bg-emerald-100 hover:text-emerald-700 dark:hover:bg-emerald-950 dark:hover:text-emerald-300">{row.send_count || 0}</Badge></button></TableCell><TableCell className="text-muted-foreground">{row.source_meta || "-"}</TableCell><TableCell className="text-muted-foreground">{formatDate(row.updated_at)}</TableCell><TableCell><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => showCredential(row.id)}>凭据</Button><Button size="sm" variant="outline" onClick={() => onOpenMails(row.name)}>邮件</Button><Button size="sm" variant="outline" onClick={() => onOpenSendbox(row.name)}>发件</Button><ConfirmButton title="清空收件" description={`确认清空 ${row.name} 的收件记录？`} variant="outline" onConfirm={() => clearInbox.mutate(row.id)}>清收件</ConfirmButton><ConfirmButton title="清空发件" description={`确认清空 ${row.name} 的发件记录？`} variant="outline" onConfirm={() => clearSent.mutate(row.id)}>清发件</ConfirmButton><ConfirmButton title="删除邮箱地址" description={`确认删除 ${row.name}？`} onConfirm={() => del.mutate(row.id)}>删除</ConfirmButton></div></TableCell></TableRow>; })}</TableBody></Table>{list.isLoading && <LoadingText />}{list.isError && <ErrorBox message={list.error.message} />}</div><div className="text-xs text-muted-foreground">{selectedRows.length ? `已选择：${selectedRows.map((row) => row.name).slice(0, 3).join("、")}${selectedRows.length > 3 ? "..." : ""}` : "可勾选左侧复选框进行批量操作"}</div><Pagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={setPageSize} /></CardContent></Card>;
+  return (
+    <>
+      <Card className="overflow-hidden rounded-xl shadow-none">
+        <CardHeader className="flex-row items-start justify-between gap-4 border-b p-5 dark:border-slate-800">
+          <div>
+            <CardTitle className="text-base">邮箱地址管理</CardTitle>
+            <CardDescription className="mt-1">查询地址，并集中处理凭据、收件和发件记录。</CardDescription>
+          </div>
+          <div className="shrink-0 text-right">
+            <div className="text-lg font-bold tabular-nums">{total.toLocaleString("zh-CN")}</div>
+            <div className="text-xs text-muted-foreground">地址总数</div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <form className="flex flex-col gap-2 border-b bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-900/30 sm:flex-row" onSubmit={(event) => { event.preventDefault(); applySearch(); }}>
+            <Input aria-label="搜索邮箱地址" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} placeholder="输入完整地址或关键字" className="bg-white dark:bg-slate-950" />
+            <div className="flex shrink-0 gap-2">
+              <Button type="submit"><Search className="h-4 w-4" />查询</Button>
+              {(query || searchDraft) && <Button type="button" variant="outline" onClick={() => { setSearchDraft(""); setQuery(""); setPage(1); }}>清除</Button>}
+              <Button type="button" variant="outline" disabled={list.isFetching} onClick={() => void list.refetch()} aria-label="刷新邮箱地址列表">
+                <RefreshCw className={cn("h-4 w-4", list.isFetching && "animate-spin")} />
+                <span className="hidden sm:inline">刷新</span>
+              </Button>
+            </div>
+          </form>
+          <div className="border-b p-3 dark:border-slate-800">
+            <BatchActionBar
+              selected={selectedIds.length}
+              totalOnPage={rows.length}
+              allPageSelected={allPageSelected}
+              onSelectPage={selectPage}
+              onClear={clearSelection}
+              actions={<>
+                <ConfirmButton title="批量清空收件箱" description={`确认清空选中 ${selectedIds.length} 个地址的收件记录？`} onConfirm={() => batchClearInbox.mutate(selectedIds)} variant="outline" className="border-amber-200 text-amber-700 hover:bg-amber-50">清空收件</ConfirmButton>
+                <ConfirmButton title="批量清空发件箱" description={`确认清空选中 ${selectedIds.length} 个地址的发件记录？`} onConfirm={() => batchClearSent.mutate(selectedIds)} variant="outline" className="border-amber-200 text-amber-700 hover:bg-amber-50">清空发件</ConfirmButton>
+                <ConfirmButton title="批量删除邮箱地址" description={`确认删除选中的 ${selectedIds.length} 个邮箱地址？`} onConfirm={() => batchDelete.mutate(selectedIds)} variant="outline" className="border-red-200 text-red-600 hover:bg-red-50">删除地址</ConfirmButton>
+              </>}
+            />
+          </div>
+          {batchPending && <LoadingText text="正在执行批量操作..." />}
+          {actionError && <div className="p-3"><ErrorBox message={actionError.message} /></div>}
+          {list.isLoading ? <LoadingText text="正在加载邮箱地址..." /> : list.isError ? <div className="p-3"><ErrorBox message={list.error.message} /></div> : (
+            <div className="overflow-x-auto">
+              <Table className="min-w-[820px]">
+                <TableHeader className="bg-slate-50 dark:bg-slate-900/50">
+                  <TableRow>
+                    <TableHead className="w-12">
+                      <button type="button" aria-label={allPageSelected ? "取消全选本页" : "全选本页"} className="grid h-8 w-8 place-items-center rounded-md border text-emerald-600 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:hover:bg-emerald-950/30" onClick={allPageSelected ? clearSelection : selectPage}>
+                        {allPageSelected ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}
+                      </button>
+                    </TableHead>
+                    <TableHead className="w-20">ID</TableHead>
+                    <TableHead>邮箱地址</TableHead>
+                    <TableHead className="w-20 text-center">收件</TableHead>
+                    <TableHead className="w-20 text-center">发件</TableHead>
+                    <TableHead className="w-32">来源</TableHead>
+                    <TableHead className="w-32">更新时间</TableHead>
+                    <TableHead className="w-16 text-right">操作</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((row) => {
+                    const checked = selectedIds.includes(row.id);
+                    return (
+                      <TableRow key={row.id} className={checked ? "bg-emerald-50/60 dark:bg-emerald-950/20" : undefined}>
+                        <TableCell><input type="checkbox" className="h-4 w-4 accent-emerald-600" checked={checked} onChange={() => toggleSelected(row.id)} aria-label={`选择 ${row.name}`} /></TableCell>
+                        <TableCell className="font-mono text-xs text-muted-foreground">#{row.id}</TableCell>
+                        <TableCell className="font-medium">{row.name}</TableCell>
+                        <TableCell className="text-center">
+                          <button type="button" aria-label={`查看 ${row.name} 的 ${row.mail_count || 0} 封收件`} className="inline-flex min-w-8 items-center justify-center rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold transition hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:bg-slate-900 dark:hover:bg-emerald-950/35" onClick={() => onOpenMails(row.name)}>{row.mail_count || 0}</button>
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <button type="button" aria-label={`查看 ${row.name} 的 ${row.send_count || 0} 封发件`} className="inline-flex min-w-8 items-center justify-center rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold transition hover:bg-emerald-50 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:bg-slate-900 dark:hover:bg-emerald-950/35" onClick={() => onOpenSendbox(row.name)}>{row.send_count || 0}</button>
+                        </TableCell>
+                        <TableCell className="max-w-32 truncate text-muted-foreground">{row.source_meta || "-"}</TableCell>
+                        <TableCell className="whitespace-nowrap text-muted-foreground">{formatDate(row.updated_at)}</TableCell>
+                        <TableCell className="text-right">
+                          <AddressRowActions
+                            row={row}
+                            onShowCredential={() => credentialMutation.mutate(row)}
+                            onOpenMails={() => onOpenMails(row.name)}
+                            onOpenSendbox={() => onOpenSendbox(row.name)}
+                            onClearInbox={() => clearInbox.mutate(row.id)}
+                            onClearSent={() => clearSent.mutate(row.id)}
+                            onDelete={() => del.mutate(row.id)}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                  {!rows.length && <TableRow><TableCell colSpan={8} className="h-32 text-center text-muted-foreground">{query ? "没有匹配的邮箱地址" : "暂无邮箱地址"}</TableCell></TableRow>}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+          <Pagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={setPageSize} />
+        </CardContent>
+      </Card>
+      <Dialog open={Boolean(credential)} onOpenChange={(open) => { if (!open) { setCredential(null); setCredentialCopied(false); } }}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>邮箱地址凭据</DialogTitle>
+            <DialogDescription>{credential?.address}</DialogDescription>
+          </DialogHeader>
+          <pre className="max-h-64 overflow-auto rounded-lg bg-slate-950 p-4 text-xs leading-5 text-slate-100">{credential?.jwt}</pre>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setCredential(null); setCredentialCopied(false); }}>关闭</Button>
+            <Button onClick={async () => { if (!credential) return; await navigator.clipboard.writeText(credential.jwt); setCredentialCopied(true); }}><Copy className="h-4 w-4" />{credentialCopied ? "已复制" : "复制凭据"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+type AddressRowAction = "clear-inbox" | "clear-sent" | "delete";
+
+function AddressRowActions({ row, onShowCredential, onOpenMails, onOpenSendbox, onClearInbox, onClearSent, onDelete }: { row: AdminAddress; onShowCredential: () => void; onOpenMails: () => void; onOpenSendbox: () => void; onClearInbox: () => void; onClearSent: () => void; onDelete: () => void }) {
+  const [pending, setPending] = useState<AddressRowAction | null>(null);
+  const action = pending === "clear-inbox"
+    ? { title: "清空收件记录", description: `确认清空 ${row.name} 的全部收件记录？`, confirm: onClearInbox, destructive: false }
+    : pending === "clear-sent"
+      ? { title: "清空发件记录", description: `确认清空 ${row.name} 的全部发件记录？`, confirm: onClearSent, destructive: false }
+      : { title: "删除邮箱地址", description: `确认删除 ${row.name}？该操作无法撤销。`, confirm: onDelete, destructive: true };
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label={`打开 ${row.name} 的操作菜单`}><MoreHorizontal className="h-4 w-4" /></Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={onShowCredential}><KeyRound className="h-4 w-4" />查看凭据</DropdownMenuItem>
+          <DropdownMenuItem onSelect={onOpenMails}><MailCheck className="h-4 w-4" />查看收件</DropdownMenuItem>
+          <DropdownMenuItem onSelect={onOpenSendbox}><Send className="h-4 w-4" />查看发件</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setPending("clear-inbox")}>清空收件记录</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setPending("clear-sent")}>清空发件记录</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem className="text-red-600 focus:bg-red-50 focus:text-red-700 dark:text-red-300 dark:focus:bg-red-950/30" onSelect={() => setPending("delete")}><Trash2 className="h-4 w-4" />删除地址</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>{action.title}</DialogTitle><DialogDescription>{action.description}</DialogDescription></DialogHeader>
+          <DialogFooter><Button variant="outline" onClick={() => setPending(null)}>取消</Button><Button variant={action.destructive ? "destructive" : "default"} onClick={() => { setPending(null); action.confirm(); }}>确认执行</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 }
 
 export function CreateAddressPanel() {
@@ -201,93 +305,167 @@ export function CreateAddressPanel() {
   const [name, setName] = useState("");
   const [domain, setDomain] = useState("");
   const [result, setResult] = useState("");
+  const [resultCopied, setResultCopied] = useState(false);
   const domains = openSettings?.domains || [];
   const activeDomain = domain || domains[0] || "";
   const mutation = useMutation({
     mutationFn: createAdminAddress,
-    onSuccess: (data) => setResult(data.address || JSON.stringify(data)),
+    onSuccess: (data) => { setResult(data.address || JSON.stringify(data)); setResultCopied(false); },
   });
   const fullAddressPreview = name.trim() && activeDomain ? `${name.trim()}@${activeDomain}` : "等待填写邮箱名称";
 
   return (
-    <div className="max-w-5xl space-y-4">
-      <Card className="border-slate-200/70 bg-white/95 shadow-sm dark:bg-slate-950/95">
-        <CardHeader>
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2"><MailPlus className="h-5 w-5 text-emerald-600" /> 管理员创建邮箱</CardTitle>
-              <CardDescription className="mt-2 leading-6">调用 /admin/new_address，不受普通用户创建限制影响。请填写邮箱名前缀并选择域名。</CardDescription>
-            </div>
-            <Badge variant="secondary" className="w-fit rounded-full">Admin Only</Badge>
-          </div>
+    <div className="max-w-4xl space-y-4">
+      <Card className="overflow-hidden rounded-xl shadow-none">
+        <CardHeader className="border-b p-5 dark:border-slate-800">
+          <CardTitle className="flex items-center gap-2 text-base"><MailPlus className="h-5 w-5 text-emerald-600" />创建邮箱地址</CardTitle>
+          <CardDescription className="mt-1 leading-6">填写邮箱名称并选择可用域名。创建后可继续查看凭据、收件和发件记录。</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="space-y-4 rounded-2xl border bg-slate-50/70 p-4 dark:bg-slate-900/40">
+        <CardContent className="grid p-0 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <form className="space-y-5 p-5 lg:border-r dark:lg:border-slate-800" onSubmit={(event) => { event.preventDefault(); if (!name.trim() || !activeDomain || mutation.isPending) return; mutation.mutate({ name: name.trim(), domain: activeDomain, enablePrefix: true }); }}>
             <Field label="邮箱名称">
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="例如 support、notice、demo" autoComplete="off" />
+              <Input aria-label="邮箱名称" value={name} onChange={(event) => { setName(event.target.value); setResult(""); }} placeholder="例如 support、notice、demo" autoComplete="off" />
             </Field>
             <Field label="邮箱域名">
-              <Select value={activeDomain} onValueChange={setDomain}>
-                <SelectTrigger className="bg-white dark:bg-slate-950"><SelectValue placeholder="选择域名" /></SelectTrigger>
+              <Select value={activeDomain} onValueChange={(value) => { setDomain(value); setResult(""); }}>
+                <SelectTrigger aria-label="邮箱域名" className="rounded-lg bg-white dark:bg-slate-950"><SelectValue placeholder="选择域名" /></SelectTrigger>
                 <SelectContent className="z-[120]">
                   {domains.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
-            <Button className="w-full sm:w-auto" disabled={!name.trim() || !activeDomain || mutation.isPending} onClick={() => mutation.mutate({ name: name.trim(), domain: activeDomain, enablePrefix: true })}>
-              <MailPlus className="h-4 w-4" /> {mutation.isPending ? "创建中..." : "创建邮箱"}
+            <Button type="submit" className="w-full sm:w-auto" disabled={!name.trim() || !activeDomain || mutation.isPending}>
+              <MailPlus className="h-4 w-4" />{mutation.isPending ? "创建中..." : "创建邮箱"}
             </Button>
-          </div>
-          <div className="rounded-2xl border bg-white p-4 shadow-sm dark:bg-slate-950">
-            <div className="text-sm font-semibold">创建预览</div>
-            <div className="mt-3 rounded-xl bg-slate-950 p-4 font-mono text-sm text-slate-100 break-all">{fullAddressPreview}</div>
-            <p className="mt-3 text-xs leading-5 text-muted-foreground">创建成功后会返回完整邮箱地址，可在“邮箱地址”页面继续查看凭据、收件和发件记录。</p>
-          </div>
+          </form>
+          <aside className="border-t bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-900/35 lg:border-t-0">
+            <div className="text-sm font-semibold">地址预览</div>
+            <div className="mt-3 break-all rounded-lg border bg-white p-4 font-mono text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">{fullAddressPreview}</div>
+            <p className="mt-3 text-xs leading-5 text-muted-foreground">请确认名称和域名无误。邮箱创建后可在地址管理页继续操作。</p>
+          </aside>
         </CardContent>
       </Card>
-      {result && <SuccessText>创建成功：{result}</SuccessText>}
+      {result && <div role="status" className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><div className="font-semibold">邮箱创建成功</div><div className="mt-1 break-all font-mono text-xs">{result}</div></div><Button variant="outline" size="sm" onClick={async () => { await navigator.clipboard.writeText(result); setResultCopied(true); }}><Copy className="h-4 w-4" />{resultCopied ? "已复制" : "复制地址"}</Button></div>}
       {mutation.isError && <ErrorBox message={mutation.error.message} />}
     </div>
   );
 }
 
 export function AdminMailsPanel({ initialAddress = "", onCompose }: { initialAddress?: string; onCompose?: (draft: ComposeDraft) => void }) {
-  const queryClient = useQueryClient(); const [address, setAddress] = useState(initialAddress.trim()); const [page, setPage] = useState(1); const [pageSize, setPageSize] = useState(20); const [selected, setSelected] = useState<ParsedMail | null>(null); const [total, setTotal] = useState(0);
+  const queryClient = useQueryClient(); const [address, setAddress] = useState(initialAddress.trim()); const [page, setPage] = useState(1); const [pageSize, setPageSize] = useState(20); const [selected, setSelected] = useState<RawMail | null>(null); const [total, setTotal] = useState(0);
   useEffect(() => { const next = initialAddress.trim(); setAddress(next); setPage(1); setSelected(null); void queryClient.invalidateQueries({ queryKey: ["admin", "mails"] }); }, [initialAddress, queryClient]);
-  const mails = useQuery({ queryKey: ["admin", "mails", page, pageSize, address], queryFn: async () => { const data = await fetchAdminMails(pageSize, (page - 1) * pageSize, address.trim()); return { mails: await Promise.all((data.results || []).map(parseMail)), count: data.count || 0 }; }, retry: false });
+  const mails = useQuery({ queryKey: ["admin", "mails", page, pageSize, address], queryFn: async () => { const data = await fetchAdminMails(pageSize, (page - 1) * pageSize, address.trim()); return { mails: (data.results || []).map(summarizeMail), count: data.count || 0 }; }, retry: false });
   useEffect(() => { if (page === 1 || Number(mails.data?.count || 0) > 0) setTotal(Number(mails.data?.count || 0)); }, [mails.data?.count, page]);
   const del = useMutation({ mutationFn: deleteAdminMail, onSuccess: () => { setSelected(null); queryClient.invalidateQueries({ queryKey: ["admin", "mails"] }); } });
   return <MailTable title="所有收件" description="按邮箱地址筛选并查看全站收件。" address={address} setAddress={setAddress} page={page} setPage={setPage} pageSize={pageSize} setPageSize={setPageSize} data={mails.data?.mails || []} total={total} loading={mails.isLoading} error={mails.error?.message} selected={selected} setSelected={setSelected} refetch={() => mails.refetch()} onDelete={(id) => del.mutateAsync(id)} onCompose={onCompose} invalidateKey={["admin", "mails"]} />;
 }
 export function UnknownMailsPanel({ onCompose }: { onCompose?: (draft: ComposeDraft) => void }) {
-  const queryClient = useQueryClient(); const [page, setPage] = useState(1); const [pageSize, setPageSize] = useState(20); const [selected, setSelected] = useState<ParsedMail | null>(null); const [total, setTotal] = useState(0);
-  const mails = useQuery({ queryKey: ["admin", "unknown-mails", page, pageSize], queryFn: async () => { const data = await fetchAdminUnknownMails(pageSize, (page - 1) * pageSize); return { mails: await Promise.all((data.results || []).map(parseMail)), count: data.count || 0 }; }, retry: false });
+  const queryClient = useQueryClient(); const [page, setPage] = useState(1); const [pageSize, setPageSize] = useState(20); const [selected, setSelected] = useState<RawMail | null>(null); const [total, setTotal] = useState(0);
+  const mails = useQuery({ queryKey: ["admin", "unknown-mails", page, pageSize], queryFn: async () => { const data = await fetchAdminUnknownMails(pageSize, (page - 1) * pageSize); return { mails: (data.results || []).map(summarizeMail), count: data.count || 0 }; }, retry: false });
   useEffect(() => { if (page === 1 || Number(mails.data?.count || 0) > 0) setTotal(Number(mails.data?.count || 0)); }, [mails.data?.count, page]);
   const del = useMutation({ mutationFn: deleteAdminMail, onSuccess: () => { setSelected(null); queryClient.invalidateQueries({ queryKey: ["admin", "unknown-mails"] }); } });
   return <MailTable title="未知邮件" description="查看未匹配到已知地址的邮件。" page={page} setPage={setPage} pageSize={pageSize} setPageSize={setPageSize} data={mails.data?.mails || []} total={total} loading={mails.isLoading} error={mails.error?.message} selected={selected} setSelected={setSelected} refetch={() => mails.refetch()} onDelete={(id) => del.mutateAsync(id)} onCompose={onCompose} invalidateKey={["admin", "unknown-mails"]} />;
 }
-function MailTable(props: { title: string; description: string; address?: string; setAddress?: (v: string) => void; page: number; setPage: (v: number) => void; pageSize: number; setPageSize: (v: number) => void; data: ParsedMail[]; total: number; loading?: boolean; error?: string; selected: ParsedMail | null; setSelected: (m: ParsedMail | null) => void; refetch: () => void; onDelete: (id: number) => Promise<unknown>; onCompose?: (draft: ComposeDraft) => void; invalidateKey: unknown[] }) {
+function MailTable(props: { title: string; description: string; address?: string; setAddress?: (v: string) => void; page: number; setPage: (v: number) => void; pageSize: number; setPageSize: (v: number) => void; data: RawMail[]; total: number; loading?: boolean; error?: string; selected: RawMail | null; setSelected: (m: RawMail | null) => void; refetch: () => void; onDelete: (id: number) => Promise<unknown>; onCompose?: (draft: ComposeDraft) => void; invalidateKey: unknown[] }) {
   const queryClient = useQueryClient();
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [addressDraft, setAddressDraft] = useState(props.address || "");
   const allPageSelected = props.data.length > 0 && props.data.every((mail) => selectedIds.includes(mail.id));
   const toggleSelected = (id: number) => setSelectedIds((prev) => prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]);
   const selectPage = () => setSelectedIds((prev) => Array.from(new Set([...prev, ...props.data.map((mail) => mail.id)])));
   const clearSelection = () => setSelectedIds([]);
   const batchDelete = useMutation({ mutationFn: async (ids: number[]) => { await Promise.all(ids.map((id) => props.onDelete(id))); }, onSuccess: async () => { setSelectedIds([]); props.setSelected(null); await queryClient.invalidateQueries({ queryKey: props.invalidateKey }); } });
+  const selectedMail = useQuery({
+    queryKey: ["admin", "parsed-mail", props.selected?.id, props.selected?.raw || props.selected?.message || ""],
+    queryFn: () => parseMail(props.selected!),
+    enabled: Boolean(props.selected),
+    staleTime: 60_000,
+  });
+  useEffect(() => { setAddressDraft(props.address || ""); }, [props.address]);
   useEffect(() => { setSelectedIds([]); }, [props.page, props.pageSize, props.address]);
-  return <Card className="overflow-hidden"><CardHeader><div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between"><div><CardTitle>{props.title}</CardTitle><CardDescription>{props.description}</CardDescription></div><div className="flex gap-2">{props.setAddress && <Input className="w-72" value={props.address || ""} onChange={(e) => { props.setAddress?.(e.target.value); props.setPage(1); }} placeholder="按邮箱地址筛选，留空显示全部" />}<Button variant="outline" onClick={() => { props.setPage(1); setTimeout(() => props.refetch(), 0); }}><RefreshCw className="h-4 w-4" /> 刷新</Button></div></div></CardHeader><CardContent className="space-y-4"><BatchActionBar selected={selectedIds.length} totalOnPage={props.data.length} allPageSelected={allPageSelected} onSelectPage={selectPage} onClear={clearSelection} actions={<ConfirmButton title="批量删除邮件" description={`确认删除选中的 ${selectedIds.length} 封邮件？`} onConfirm={() => batchDelete.mutate(selectedIds)} variant="outline" className="border-red-200 text-red-600 hover:bg-red-50">删除</ConfirmButton>} />{batchDelete.isPending && <LoadingText text="正在批量删除..." />}{batchDelete.isError && <ErrorBox message={batchDelete.error.message} />}<div className="grid min-h-[680px] gap-4 xl:grid-cols-[420px_minmax(0,1fr)]"><div className="min-h-0 overflow-auto rounded-xl border bg-white dark:bg-slate-950">{props.loading && <LoadingText />}{props.error && <ErrorBox message={props.error} />}{props.data.map((mail) => { const checked = selectedIds.includes(mail.id); return <div key={mail.id} className={cn("flex w-full gap-2 border-b transition hover:bg-slate-50 dark:hover:bg-slate-900", checked && "bg-emerald-50/70 dark:bg-emerald-950/20", props.selected?.id === mail.id && "ring-1 ring-inset ring-emerald-200 dark:ring-emerald-900")}><label className="flex shrink-0 items-start px-3 py-4" onClick={(event) => event.stopPropagation()}><input type="checkbox" className="mt-3 h-4 w-4 accent-emerald-600" checked={checked} onChange={() => toggleSelected(mail.id)} aria-label={`选择邮件 #${mail.id}`} /></label><button onClick={() => props.setSelected(mail)} className="flex min-w-0 flex-1 gap-3 py-4 pr-4 text-left"><div className="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-500"><MailCheck className="h-4 w-4" /></div><div className="min-w-0 flex-1"><div className="truncate font-medium">{mail.subject || "无主题"}</div><div className="mt-1 truncate text-xs text-muted-foreground">{mail.source}</div><div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground"><span className="truncate">{mail.address || "未知地址"}</span><span>{formatDate(mail.created_at)}</span></div></div></button></div>; })}{!props.loading && !props.data.length && <EmptyText text="暂无邮件" />}</div><div className="overflow-hidden rounded-xl border bg-white dark:bg-slate-950"><MailDetail mail={props.selected} onDeleted={() => props.setSelected(null)} onBack={() => props.setSelected(null)} onDelete={props.onDelete} onCompose={props.onCompose} /></div></div><Pagination page={props.page} pageSize={props.pageSize} total={props.total} onPageChange={props.setPage} onPageSizeChange={props.setPageSize} /></CardContent></Card>;
+  return (
+    <Card className="overflow-hidden rounded-xl shadow-none">
+      <CardHeader className="flex-row items-start justify-between gap-4 border-b p-5 dark:border-slate-800">
+        <div>
+          <CardTitle className="text-base">{props.title}</CardTitle>
+          <CardDescription className="mt-1">{props.description}</CardDescription>
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          <div className="text-right">
+            <div className="text-lg font-bold tabular-nums">{props.total.toLocaleString("zh-CN")}</div>
+            <div className="text-xs text-muted-foreground">邮件总数</div>
+          </div>
+          <Button type="button" variant="outline" size="icon" aria-label="刷新邮件列表" onClick={() => props.refetch()}><RefreshCw className="h-4 w-4" /></Button>
+        </div>
+      </CardHeader>
+      <CardContent className="p-0">
+        <div className={cn(props.selected && "hidden xl:block")}>
+          {props.setAddress && (
+            <form className="flex flex-col gap-2 border-b bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-900/30 sm:flex-row" onSubmit={(event) => { event.preventDefault(); props.setPage(1); props.setAddress?.(addressDraft.trim()); }}>
+              <Input aria-label="按邮箱地址筛选邮件" value={addressDraft} onChange={(event) => setAddressDraft(event.target.value)} placeholder="按邮箱地址筛选，留空显示全部" className="bg-white dark:bg-slate-950" />
+              <div className="flex shrink-0 gap-2">
+                <Button type="submit"><Search className="h-4 w-4" />筛选</Button>
+                {(props.address || addressDraft) && <Button type="button" variant="outline" onClick={() => { setAddressDraft(""); props.setPage(1); props.setAddress?.(""); }}>清除</Button>}
+              </div>
+            </form>
+          )}
+          <div className="border-b p-3 dark:border-slate-800">
+            <BatchActionBar selected={selectedIds.length} totalOnPage={props.data.length} allPageSelected={allPageSelected} onSelectPage={selectPage} onClear={clearSelection} actions={<ConfirmButton title="批量删除邮件" description={`确认删除选中的 ${selectedIds.length} 封邮件？`} onConfirm={() => batchDelete.mutate(selectedIds)} variant="outline" className="border-red-200 text-red-600 hover:bg-red-50">删除所选</ConfirmButton>} />
+          </div>
+          {batchDelete.isPending && <LoadingText text="正在批量删除..." />}
+          {batchDelete.isError && <div className="p-3"><ErrorBox message={batchDelete.error.message} /></div>}
+        </div>
+        <div className="grid xl:grid-cols-[360px_minmax(0,1fr)]">
+          <section aria-label="邮件列表" className={cn("h-[620px] min-h-0 overflow-auto border-r bg-white dark:border-slate-800 dark:bg-slate-950", props.selected && "hidden xl:block")}>
+            {props.loading && <LoadingText text="正在加载邮件..." />}
+            {props.error && <div className="p-3"><ErrorBox message={props.error} /></div>}
+            {!props.loading && !props.error && props.data.map((mail) => {
+              const checked = selectedIds.includes(mail.id);
+              const active = props.selected?.id === mail.id;
+              return (
+                <div key={mail.id} className={cn("flex border-b transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900/60", checked && "bg-emerald-50/70 dark:bg-emerald-950/20", active && "bg-emerald-50 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/30 dark:ring-emerald-900")}>
+                  <label className="flex shrink-0 items-start px-3 py-3" onClick={(event) => event.stopPropagation()}>
+                    <input type="checkbox" className="mt-2.5 h-4 w-4 accent-emerald-600" checked={checked} onChange={() => toggleSelected(mail.id)} aria-label={`选择邮件 #${mail.id}`} />
+                  </label>
+                  <button type="button" aria-label={`打开邮件 ${mail.subject || "无主题"}`} onClick={() => props.setSelected(mail)} className="flex min-w-0 flex-1 gap-3 py-3 pr-3 text-left">
+                    <div className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-900"><MailCheck className="h-4 w-4" /></div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold">{mail.subject || "无主题"}</div>
+                      <div className="mt-1 truncate text-xs text-muted-foreground">{mail.source || "未知来源"}</div>
+                      {mail.text && <p className="mt-1 line-clamp-1 text-xs text-slate-500 dark:text-slate-400">{mail.text}</p>}
+                      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground"><span className="truncate">{mail.address || "未知地址"}</span><time className="shrink-0">{formatDate(mail.created_at)}</time></div>
+                    </div>
+                  </button>
+                </div>
+              );
+            })}
+            {!props.loading && !props.error && !props.data.length && <EmptyText text="暂无邮件" />}
+          </section>
+          <section aria-label="邮件详情" className={cn("h-[620px] min-h-0 overflow-hidden bg-white dark:bg-slate-950", !props.selected && "hidden xl:block")}>
+            {props.selected && selectedMail.isLoading
+              ? <LoadingText text="正在解析邮件详情..." />
+              : <MailDetail mail={selectedMail.data || null} onDeleted={() => props.setSelected(null)} onBack={() => props.setSelected(null)} onDelete={props.onDelete} onCompose={props.onCompose} />}
+          </section>
+        </div>
+        <div className={cn(props.selected && "hidden xl:block")}>
+          <Pagination page={props.page} pageSize={props.pageSize} total={props.total} onPageChange={props.setPage} onPageSizeChange={props.setPageSize} />
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
 export function AdminSendboxPanel({ initialAddress = "" }: { initialAddress?: string }) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const [address, setAddress] = useState(initialAddress);
+  const [addressDraft, setAddressDraft] = useState(initialAddress);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [selected, setSelected] = useState<SentMail | null>(null);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [total, setTotal] = useState(0);
-  useEffect(() => { setAddress(initialAddress); setPage(1); setSelected(null); }, [initialAddress]);
+  useEffect(() => { setAddress(initialAddress); setAddressDraft(initialAddress); setPage(1); setSelected(null); }, [initialAddress]);
   const sendbox = useQuery({ queryKey: ["admin", "sendbox", page, pageSize, address], queryFn: () => fetchAdminSendbox(pageSize, (page - 1) * pageSize, address.trim()), retry: false });
   const rows = sendbox.data?.results || [];
   useEffect(() => { if (page === 1 || Number(sendbox.data?.count || 0) > 0) setTotal(Number(sendbox.data?.count || 0)); }, [sendbox.data?.count, page]);
@@ -300,7 +478,74 @@ export function AdminSendboxPanel({ initialAddress = "" }: { initialAddress?: st
   const batchDelete = useMutation({ mutationFn: async (ids: number[]) => { await Promise.all(ids.map((id) => deleteAdminSendboxMail(id))); }, onSuccess: async () => { setSelectedIds([]); setSelected(null); await invalidateSendbox(); } });
   const openCompose = () => router.push("/compose");
   useEffect(() => { setSelectedIds([]); }, [page, pageSize, address]);
-  return <Card className="overflow-hidden"><CardHeader><div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between"><div><CardTitle>发件箱</CardTitle><CardDescription>查看和删除管理员或地址发出的邮件。</CardDescription></div><div className="flex flex-wrap gap-2"><Input className="w-72" value={address} onChange={(e) => { setAddress(e.target.value); setPage(1); }} placeholder="按发送来源筛选，留空显示全部" /><Button variant="outline" onClick={() => { setPage(1); setTimeout(() => void sendbox.refetch(), 0); }}><RefreshCw className="h-4 w-4" /> 刷新</Button><Button onClick={openCompose}><MailPlus className="h-4 w-4" /> 新建邮件</Button></div></div></CardHeader><CardContent className="space-y-4"><BatchActionBar selected={selectedIds.length} totalOnPage={rows.length} allPageSelected={allPageSelected} onSelectPage={selectPage} onClear={clearSelection} actions={<ConfirmButton title="批量删除发件" description={`确认删除选中的 ${selectedIds.length} 封发件记录？`} onConfirm={() => batchDelete.mutate(selectedIds)} variant="outline" className="border-red-200 text-red-600 hover:bg-red-50">删除</ConfirmButton>} />{batchDelete.isPending && <LoadingText text="正在批量删除..." />}{batchDelete.isError && <ErrorBox message={batchDelete.error.message} />}<div className="grid min-h-[680px] gap-4 xl:grid-cols-[420px_minmax(0,1fr)]"><div className="min-h-0 overflow-auto rounded-xl border bg-white dark:bg-slate-950">{sendbox.isLoading && <LoadingText />}{sendbox.isError && <ErrorBox message={sendbox.error.message} />}{rows.map((mail) => { const item = parseSentPayload(mail); const checked = selectedIds.includes(mail.id); return <div key={mail.id} className={cn("flex w-full gap-2 border-b transition hover:bg-slate-50 dark:hover:bg-slate-900", checked && "bg-emerald-50/70 dark:bg-emerald-950/20", selected?.id === mail.id && "ring-1 ring-inset ring-emerald-200 dark:ring-emerald-900")}><label className="flex shrink-0 items-start px-3 py-4" onClick={(event) => event.stopPropagation()}><input type="checkbox" className="mt-3 h-4 w-4 accent-emerald-600" checked={checked} onChange={() => toggleSelected(mail.id)} aria-label={`选择发件 #${mail.id}`} /></label><button onClick={() => setSelected(mail)} className="flex min-w-0 flex-1 gap-3 py-4 pr-4 text-left"><div className="mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Send className="h-4 w-4" /></div><div className="min-w-0 flex-1"><div className="truncate font-medium">{item.subject}</div><div className="mt-1 truncate text-xs text-muted-foreground">{item.from} → {item.to}</div><div className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{item.preview || "无正文预览"}</div><div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground"><span>#{mail.id}</span><span>{formatDate(mail.created_at)}</span></div></div></button></div>; })}{!sendbox.isLoading && !rows.length && <EmptyText text="暂无发件记录" />}</div><div className="overflow-hidden rounded-xl border bg-white dark:bg-slate-950"><SentDetail mail={selected} onDeleted={() => setSelected(null)} onBack={() => setSelected(null)} onDelete={(id) => del.mutateAsync(id)} /></div></div><Pagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={setPageSize} /></CardContent></Card>;
+  return (
+    <Card className="overflow-hidden rounded-xl shadow-none">
+      <CardHeader className="flex-row items-start justify-between gap-4 border-b p-5 dark:border-slate-800">
+        <div>
+          <CardTitle className="text-base">发件箱</CardTitle>
+          <CardDescription className="mt-1">查看管理员或邮箱地址发出的邮件。</CardDescription>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="mr-1 text-right">
+            <div className="text-lg font-bold tabular-nums">{total.toLocaleString("zh-CN")}</div>
+            <div className="text-xs text-muted-foreground">发件总数</div>
+          </div>
+          <Button type="button" variant="outline" size="icon" aria-label="刷新发件列表" disabled={sendbox.isFetching} onClick={() => void sendbox.refetch()}><RefreshCw className={cn("h-4 w-4", sendbox.isFetching && "animate-spin")} /></Button>
+          <Button type="button" size="sm" onClick={openCompose}><MailPlus className="h-4 w-4" />写邮件</Button>
+        </div>
+      </CardHeader>
+      <CardContent className="p-0">
+        <div className={cn(selected && "hidden xl:block")}>
+          <form className="flex flex-col gap-2 border-b bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-900/30 sm:flex-row" onSubmit={(event) => { event.preventDefault(); setPage(1); setAddress(addressDraft.trim()); }}>
+            <Input aria-label="按发送来源筛选发件" value={addressDraft} onChange={(event) => setAddressDraft(event.target.value)} placeholder="按发送来源筛选，留空显示全部" className="bg-white dark:bg-slate-950" />
+            <div className="flex shrink-0 gap-2">
+              <Button type="submit"><Search className="h-4 w-4" />筛选</Button>
+              {(address || addressDraft) && <Button type="button" variant="outline" onClick={() => { setAddressDraft(""); setAddress(""); setPage(1); }}>清除</Button>}
+            </div>
+          </form>
+          <div className="border-b p-3 dark:border-slate-800">
+            <BatchActionBar selected={selectedIds.length} totalOnPage={rows.length} allPageSelected={allPageSelected} onSelectPage={selectPage} onClear={clearSelection} actions={<ConfirmButton title="批量删除发件" description={`确认删除选中的 ${selectedIds.length} 封发件记录？`} onConfirm={() => batchDelete.mutate(selectedIds)} variant="outline" className="border-red-200 text-red-600 hover:bg-red-50">删除所选</ConfirmButton>} />
+          </div>
+          {batchDelete.isPending && <LoadingText text="正在批量删除..." />}
+          {batchDelete.isError && <div className="p-3"><ErrorBox message={batchDelete.error.message} /></div>}
+        </div>
+        <div className="grid xl:grid-cols-[360px_minmax(0,1fr)]">
+          <section aria-label="发件列表" className={cn("h-[620px] min-h-0 overflow-auto border-r bg-white dark:border-slate-800 dark:bg-slate-950", selected && "hidden xl:block")}>
+            {sendbox.isLoading && <LoadingText text="正在加载发件记录..." />}
+            {sendbox.isError && <div className="p-3"><ErrorBox message={sendbox.error.message} /></div>}
+            {!sendbox.isLoading && !sendbox.isError && rows.map((mail) => {
+              const item = parseSentPayload(mail);
+              const checked = selectedIds.includes(mail.id);
+              const active = selected?.id === mail.id;
+              return (
+                <div key={mail.id} className={cn("flex border-b transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900/60", checked && "bg-emerald-50/70 dark:bg-emerald-950/20", active && "bg-emerald-50 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/30 dark:ring-emerald-900")}>
+                  <label className="flex shrink-0 items-start px-3 py-3" onClick={(event) => event.stopPropagation()}>
+                    <input type="checkbox" className="mt-2.5 h-4 w-4 accent-emerald-600" checked={checked} onChange={() => toggleSelected(mail.id)} aria-label={`选择发件 #${mail.id}`} />
+                  </label>
+                  <button type="button" aria-label={`打开发件 ${item.subject}`} onClick={() => setSelected(mail)} className="flex min-w-0 flex-1 gap-3 py-3 pr-3 text-left">
+                    <div className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/35 dark:text-emerald-300"><Send className="h-4 w-4" /></div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold">{item.subject}</div>
+                      <div className="mt-1 truncate text-xs text-muted-foreground">{item.from} → {item.to}</div>
+                      <p className="mt-1 line-clamp-1 text-xs text-slate-500 dark:text-slate-400">{item.preview || "无正文预览"}</p>
+                      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground"><span>#{mail.id}</span><time>{formatDate(mail.created_at)}</time></div>
+                    </div>
+                  </button>
+                </div>
+              );
+            })}
+            {!sendbox.isLoading && !sendbox.isError && !rows.length && <EmptyText text="暂无发件记录" />}
+          </section>
+          <section aria-label="发件详情" className={cn("h-[620px] min-h-0 overflow-hidden bg-white dark:bg-slate-950", !selected && "hidden xl:block")}>
+            <SentDetail mail={selected} onDeleted={() => setSelected(null)} onBack={() => setSelected(null)} onDelete={(id) => del.mutateAsync(id)} />
+          </section>
+        </div>
+        <div className={cn(selected && "hidden xl:block")}>
+          <Pagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={setPageSize} />
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
 
@@ -440,7 +685,25 @@ function SensitiveValue({ value, reveal, onToggle }: { value: string; reveal: bo
 }
 
 function WorkerConfigCard({ item }: { item: WorkerConfigEntry }) {
-  return <div className={cn("rounded-2xl border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-slate-950", item.tone === "emerald" && "border-emerald-200/80 dark:border-emerald-900/70", item.tone === "blue" && "border-blue-200/80 dark:border-blue-900/70", item.tone === "amber" && "border-amber-200/80 dark:border-amber-900/70", item.tone === "rose" && "border-rose-200/80 dark:border-rose-900/70", (!item.tone || item.tone === "slate") && "border-slate-200/80 dark:border-slate-800") }><div className="mb-3 flex items-start justify-between gap-3"><div className="min-w-0"><div className="font-bold text-slate-950 dark:text-slate-50">{item.label}</div><div className="mt-1 text-xs leading-5 text-muted-foreground">{item.desc}</div></div><Badge variant="outline" className="shrink-0 font-mono text-[10px]">{item.key}</Badge></div><WorkerConfigValue item={item} /></div>;
+  return (
+    <article className={cn(
+      "min-w-0 rounded-lg border border-l-2 bg-white p-4 dark:bg-slate-950",
+      item.tone === "emerald" && "border-l-emerald-500",
+      item.tone === "blue" && "border-l-blue-500",
+      item.tone === "amber" && "border-l-amber-500",
+      item.tone === "rose" && "border-l-rose-500",
+      (!item.tone || item.tone === "slate") && "border-l-slate-400",
+    )}>
+      <div className="mb-3 flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h4 className="font-semibold text-slate-950 dark:text-slate-50">{item.label}</h4>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.desc}</p>
+        </div>
+        <code title={item.key} className="max-w-32 shrink-0 truncate rounded bg-slate-100 px-1.5 py-1 text-[10px] text-slate-600 dark:bg-slate-900 dark:text-slate-300">{item.key}</code>
+      </div>
+      <WorkerConfigValue item={item} />
+    </article>
+  );
 }
 
 export function WorkerConfigPanel() {
@@ -456,7 +719,56 @@ export function WorkerConfigPanel() {
   const disabledCount = entries.filter(([, value]) => value === false).length;
   const configuredCount = entries.filter(([key, value]) => !isSensitiveConfigKey(key) && value != null && value !== "" && (!Array.isArray(value) || value.length > 0)).length;
 
-  return <div className="space-y-5"><Card className="overflow-hidden border-slate-200/70 bg-gradient-to-br from-white via-slate-50 to-emerald-50/50 shadow-sm dark:border-slate-800 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/30"><CardHeader><div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"><div><CardTitle className="flex items-center gap-2 text-2xl"><Settings className="h-6 w-6 text-emerald-600" /> Worker 配置总览</CardTitle><CardDescription className="mt-2 max-w-3xl leading-6">配置名称和说明已按官方 Worker 变量文档校准；右上角保留原始变量名，便于对照 wrangler.toml 或 Cloudflare 环境变量排查。</CardDescription></div><Button variant="outline" onClick={() => config.refetch()}><RefreshCw className="h-4 w-4" /> 刷新配置</Button></div></CardHeader><CardContent><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><MiniStat label="配置项" value={entries.length} /><MiniStat label="已配置" value={configuredCount} /><MiniStat label="开启项" value={enabledCount} /><MiniStat label="关闭项" value={disabledCount} /></div></CardContent></Card>{config.isLoading && <LoadingText />}{config.error && <ErrorBox message={config.error.message} />}{groups.map((group) => <section key={group.title} className="rounded-3xl border border-slate-200/70 bg-white/95 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950/95"><div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between"><div><h3 className="text-lg font-black tracking-tight">{group.title}</h3><p className="text-sm text-muted-foreground">{group.desc}</p></div><Badge variant="secondary" className="w-fit">{group.entries.length} 项</Badge></div><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{group.entries.map((item) => <WorkerConfigCard key={item.key} item={item} />)}</div></section>)}{!config.isLoading && !groups.length && <EmptyText text="暂无可展示配置" />}</div>;
+  const summary = [
+    { label: "配置项", value: entries.length },
+    { label: "已配置", value: configuredCount },
+    { label: "开启项", value: enabledCount },
+    { label: "关闭项", value: disabledCount },
+  ];
+  return (
+    <div className="space-y-4">
+      <section className="overflow-hidden rounded-xl border bg-white dark:border-slate-800 dark:bg-slate-950">
+        <header className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-950 dark:text-slate-50">
+              <Settings className="h-5 w-5 text-emerald-600" />
+              Worker 配置总览
+            </h3>
+            <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">按功能分组查看当前 Worker 暴露的配置，并保留原始变量名用于排查。</p>
+          </div>
+          <Button type="button" variant="outline" size="sm" disabled={config.isFetching} onClick={() => config.refetch()}>
+            <RefreshCw className={cn("h-4 w-4", config.isFetching && "animate-spin")} />
+            {config.isFetching ? "刷新中" : "刷新配置"}
+          </Button>
+        </header>
+        <dl className="grid gap-px border-t bg-slate-200 sm:grid-cols-2 xl:grid-cols-4 dark:bg-slate-800">
+          {summary.map((item) => (
+            <div key={item.label} className="bg-white px-5 py-4 dark:bg-slate-950">
+              <dt className="text-xs text-muted-foreground">{item.label}</dt>
+              <dd className="mt-1 text-xl font-bold tabular-nums text-slate-950 dark:text-white">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      {config.isLoading && <LoadingText text="正在读取 Worker 配置..." />}
+      {config.error && <ErrorBox message={config.error.message} />}
+      {groups.map((group) => (
+        <section key={group.title} className="overflow-hidden rounded-xl border bg-white dark:border-slate-800 dark:bg-slate-950">
+          <header className="flex flex-col gap-1 border-b px-4 py-4 dark:border-slate-800 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h3 className="font-semibold text-slate-950 dark:text-slate-50">{group.title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{group.desc}</p>
+            </div>
+            <span className="shrink-0 text-xs text-muted-foreground">{group.entries.length} 项</span>
+          </header>
+          <div className="grid gap-3 bg-slate-50/70 p-3 md:grid-cols-2 xl:grid-cols-3 dark:bg-slate-900/25">
+            {group.entries.map((item) => <WorkerConfigCard key={item.key} item={item} />)}
+          </div>
+        </section>
+      ))}
+      {!config.isLoading && !groups.length && <EmptyText text="暂无可展示配置" />}
+    </div>
+  );
 }
 
 const advancedItems = [
@@ -490,8 +802,10 @@ export function AdvancedPanel() {
   const [group, setGroup] = useState<AdvancedGroup>(current.group);
   const [keyword, setKeyword] = useState("");
   const normalizedKeyword = keyword.trim().toLowerCase();
-  const filteredItems = advancedItems.filter((item) => item.group === group && (!normalizedKeyword || `${item.label} ${item.desc}`.toLowerCase().includes(normalizedKeyword)));
-  const Icon = current.icon;
+  const filteredItems = advancedItems.filter((item) => {
+    const matchesKeyword = !normalizedKeyword || `${item.label} ${item.desc}`.toLowerCase().includes(normalizedKeyword);
+    return matchesKeyword && (normalizedKeyword ? true : item.group === group);
+  });
   const selectGroup = (next: AdvancedGroup) => {
     setGroup(next);
     const first = advancedItems.find((item) => item.group === next && (!normalizedKeyword || `${item.label} ${item.desc}`.toLowerCase().includes(normalizedKeyword))) || advancedItems.find((item) => item.group === next);
@@ -503,7 +817,108 @@ export function AdvancedPanel() {
     setGroup(item.group);
     setActive(next);
   };
-  return <div className="grid min-w-0 gap-5 xl:grid-cols-[300px_minmax(0,1fr)]"><aside className="h-fit overflow-hidden rounded-3xl border border-slate-200/70 bg-white/95 shadow-sm dark:border-slate-800 dark:bg-slate-950/95"><div className="border-b bg-gradient-to-br from-slate-50 to-white p-4 dark:from-slate-950 dark:to-slate-900"><div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"><Webhook className="h-5 w-5" /></div><div><h2 className="font-bold">高级设置中心</h2><p className="mt-0.5 text-xs text-muted-foreground">按模块管理 Worker 高级能力</p></div></div><div className="mt-4"><Input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="搜索设置项" className="h-9 rounded-xl" /></div></div><div className="border-b p-3"><div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">分类</div><div className="flex flex-wrap gap-2">{advancedGroups.map((item) => { const count = advancedItems.filter((entry) => entry.group === item.key).length; return <button key={item.key} onClick={() => selectGroup(item.key)} className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold transition-all", group === item.key ? "border-emerald-600 bg-emerald-600 text-white shadow-md shadow-emerald-600/20 ring-2 ring-emerald-600/15 dark:border-emerald-400 dark:bg-emerald-500 dark:text-slate-950 dark:ring-emerald-400/20" : "border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-100")}>{item.label}<span className="ml-1 opacity-60">{count}</span></button>; })}</div></div><nav className="flex max-h-72 gap-2 overflow-x-auto p-3 xl:block xl:max-h-[calc(100vh-360px)] xl:min-h-[280px] xl:space-y-1 xl:overflow-auto">{filteredItems.map((item) => { const ItemIcon = item.icon; const selected = active === item.key; return <button key={item.key} onClick={() => selectActive(item.key)} className={cn("group flex min-w-[240px] items-center gap-3 rounded-2xl border px-3 py-3 text-left transition-all xl:w-full xl:min-w-0", selected ? "border-emerald-500 bg-emerald-50 text-emerald-950 shadow-md shadow-emerald-900/10 ring-2 ring-emerald-500/15 dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-50 dark:ring-emerald-500/20" : "border-transparent text-slate-600 hover:border-emerald-200 hover:bg-emerald-50/70 hover:text-emerald-950 dark:text-slate-400 dark:hover:border-emerald-900 dark:hover:bg-emerald-950/25 dark:hover:text-emerald-50")}><span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl transition", selected ? "bg-emerald-600 text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950" : "bg-slate-100 text-slate-500 group-hover:bg-white group-hover:text-emerald-700 dark:bg-slate-900 dark:text-slate-400 dark:group-hover:bg-slate-950 dark:group-hover:text-emerald-300")}><ItemIcon className="h-4 w-4" /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{item.label}</span><span className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{item.desc}</span></span>{selected && <span className="h-2 w-2 rounded-full bg-emerald-500" />}</button>; })}{!filteredItems.length && <div className="rounded-2xl border border-dashed p-4 text-center text-xs text-muted-foreground">没有匹配的设置项</div>}</nav><div className="border-t bg-slate-50/70 p-3 text-xs text-muted-foreground dark:bg-slate-900/40"><div className="flex items-center justify-between"><span>当前分类</span><Badge variant="secondary">{advancedGroups.find((item) => item.key === group)?.label}</Badge></div></div></aside><div className="min-w-0 space-y-4"><div className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-start gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"><Icon className="h-5 w-5" /></div><div><h2 className="text-xl font-bold">{current.label}</h2><p className="mt-1 text-sm text-muted-foreground">{current.desc}</p></div></div><Badge variant="secondary" className="w-fit">{advancedGroups.find((item) => item.key === current.group)?.label}</Badge></div></div>{active === "account" && <AccountSettingsForm />}{active === "webhook" && <WebhookSettingsForm />}{active === "mailWebhook" && <MailWebhookSettingsForm />}{active === "users" && <UserManagementPanel />}{active === "sender" && <SenderAccessPanel />}{active === "userSettings" && <UserSettingsForm />}{active === "oauth2" && <Oauth2SettingsForm />}{active === "ip" && <IpBlacklistForm />}{active === "ai" && <AiExtractForm />}{active === "maintenance" && <MaintenancePanel />}{active === "database" && <DatabaseManagerPanel />}{active === "telegram" && <TelegramPanel />}{active === "sendMail" && <AdminSendMailPanel />}{active === "roleAddress" && <RoleAddressConfigForm />}</div></div>;
+  const currentGroup = advancedGroups.find((item) => item.key === group);
+  return (
+    <div className="grid min-w-0 gap-4 xl:grid-cols-[272px_minmax(0,1fr)] xl:items-start">
+      <aside className="h-fit overflow-hidden rounded-xl border bg-white dark:border-slate-800 dark:bg-slate-950">
+        <div className="p-4">
+          <div className="flex items-center gap-3">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <Webhook className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-semibold text-slate-950 dark:text-slate-50">设置模块</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">选择要维护的 Worker 功能</p>
+            </div>
+          </div>
+          <Input
+            aria-label="搜索高级设置"
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
+            placeholder="搜索设置项"
+            className="mt-4 h-9 rounded-lg"
+          />
+        </div>
+        <div className="border-y p-2 dark:border-slate-800" aria-label="设置分类">
+          <div className="grid grid-cols-3 gap-1">
+            {advancedGroups.map((item) => {
+              const count = advancedItems.filter((entry) => entry.group === item.key).length;
+              const selected = group === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => selectGroup(item.key)}
+                  className={cn(
+                    "rounded-md px-2 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                    selected
+                      ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/45 dark:text-emerald-200"
+                      : "text-muted-foreground hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-900 dark:hover:text-white",
+                  )}
+                >
+                  {item.label} <span className="text-[10px] opacity-60">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="border-b px-3 py-2 text-xs text-muted-foreground dark:border-slate-800">
+          {normalizedKeyword ? `找到 ${filteredItems.length} 个设置项` : currentGroup?.desc}
+        </div>
+        <nav aria-label="高级设置模块" className="grid auto-rows-min content-start gap-1 p-2 sm:grid-cols-2 xl:max-h-[calc(100vh-360px)] xl:min-h-[260px] xl:grid-cols-1 xl:overflow-auto">
+          {filteredItems.map((item) => {
+            const ItemIcon = item.icon;
+            const selected = active === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                aria-current={selected ? "page" : undefined}
+                onClick={() => selectActive(item.key)}
+                className={cn(
+                  "group flex min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                  selected
+                    ? "bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-50"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-white",
+                )}
+              >
+                <span className={cn(
+                  "grid h-8 w-8 shrink-0 place-items-center rounded-md",
+                  selected
+                    ? "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950"
+                    : "bg-slate-100 text-slate-500 dark:bg-slate-900 dark:text-slate-400",
+                )}>
+                  <ItemIcon className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{item.label}</span>
+                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">{item.desc}</span>
+                </span>
+              </button>
+            );
+          })}
+          {!filteredItems.length && <div className="rounded-lg border border-dashed p-5 text-center text-xs text-muted-foreground sm:col-span-2 xl:col-span-1">没有匹配的设置项</div>}
+        </nav>
+      </aside>
+      <div className="min-w-0">
+        {active === "account" && <AccountSettingsForm />}
+        {active === "webhook" && <WebhookSettingsForm />}
+        {active === "mailWebhook" && <MailWebhookSettingsForm />}
+        {active === "users" && <UserManagementPanel />}
+        {active === "sender" && <SenderAccessPanel />}
+        {active === "userSettings" && <UserSettingsForm />}
+        {active === "oauth2" && <Oauth2SettingsForm />}
+        {active === "ip" && <IpBlacklistForm />}
+        {active === "ai" && <AiExtractForm />}
+        {active === "maintenance" && <MaintenancePanel />}
+        {active === "database" && <DatabaseManagerPanel />}
+        {active === "telegram" && <TelegramPanel />}
+        {active === "sendMail" && <AdminSendMailPanel />}
+        {active === "roleAddress" && <RoleAddressConfigForm />}
+      </div>
+    </div>
+  );
 }
 
 
@@ -610,7 +1025,7 @@ function TagListField({ label, values, onChange, placeholder, disabled }: { labe
     if (!values.includes(next)) onChange([...values, next]);
     setDraft("");
   };
-  return <div className="space-y-2"><div className="text-sm font-medium text-slate-700 dark:text-slate-200">{label}</div><div className="flex gap-2"><Input disabled={disabled} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} placeholder={placeholder || "输入后按 Enter 添加"} /><Button type="button" variant="outline" disabled={disabled || !draft.trim()} onClick={add}>添加</Button></div><div className="flex min-h-10 flex-wrap gap-2 rounded-2xl border bg-slate-50/70 p-2 dark:bg-slate-900/40">{values.length ? values.map((item) => <Badge key={item} variant="secondary" className="gap-1 rounded-full px-2 py-1 font-mono text-xs">{item}<button type="button" className="ml-1 text-muted-foreground hover:text-red-600" onClick={() => onChange(values.filter((value) => value !== item))}>×</button></Badge>) : <span className="px-2 py-1 text-xs text-muted-foreground">暂无条目</span>}</div></div>;
+  return <div className="space-y-2"><div className="text-sm font-medium text-slate-700 dark:text-slate-200">{label}</div><div className="flex gap-2"><Input disabled={disabled} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} placeholder={placeholder || "输入后按 Enter 添加"} /><Button type="button" variant="outline" disabled={disabled || !draft.trim()} onClick={add}>添加</Button></div><div className="flex min-h-10 flex-wrap gap-2 rounded-lg border bg-slate-50/70 p-2 dark:bg-slate-900/40">{values.length ? values.map((item) => <Badge key={item} variant="secondary" className="gap-1 rounded-full px-2 py-1 font-mono text-xs">{item}<button type="button" aria-label={`删除 ${item}`} className="ml-1 text-muted-foreground hover:text-red-600" onClick={() => onChange(values.filter((value) => value !== item))}>×</button></Badge>) : <span className="px-2 py-1 text-xs text-muted-foreground">暂无条目</span>}</div></div>;
 }
 
 function IpBlacklistForm() {
@@ -727,11 +1142,36 @@ function UserManagementPanel() {
   return <Card><CardHeader><CardTitle>用户管理</CardTitle><CardDescription>查询、创建、删除用户，重置密码和修改角色。</CardDescription></CardHeader><CardContent className="space-y-4"><div className="grid gap-2 lg:grid-cols-[1fr_auto]"><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索用户邮箱" /><Button onClick={() => { setPage(1); void users.refetch(); }}><Search className="h-4 w-4" /> 查询</Button></div><div className="grid gap-2 rounded-xl border bg-slate-50/70 p-3 lg:grid-cols-[1fr_1fr_auto] dark:bg-slate-900/40"><Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="新用户邮箱" /><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="新用户密码" /><Button disabled={!email || !password || create.isPending} onClick={() => create.mutate()}>创建用户</Button></div>{users.error && <ErrorBox message={users.error.message} />}<TableScrollHint /><div className="overflow-x-auto rounded-2xl border bg-white shadow-sm dark:bg-slate-950"><Table className="min-w-[900px]"><TableHeader><TableRow><TableHead>ID</TableHead><TableHead>邮箱</TableHead><TableHead>角色</TableHead><TableHead>地址数</TableHead><TableHead>创建时间</TableHead><TableHead>操作</TableHead></TableRow></TableHeader><TableBody>{users.data?.results?.map((u: AdminUser) => <TableRow key={u.id}><TableCell>#{u.id}</TableCell><TableCell className="font-medium">{u.user_email}</TableCell><TableCell><Select value={u.role_text || "__default"} onValueChange={(value) => changeRole.mutate({ id: u.id, role: value === "__default" ? "" : value })}><SelectTrigger className="h-8 w-[140px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__default">默认</SelectItem>{roles.data?.map((r) => <SelectItem key={r.role} value={r.role}>{r.role}</SelectItem>)}</SelectContent></Select></TableCell><TableCell>{u.address_count || 0}</TableCell><TableCell className="text-muted-foreground">{formatDate(u.created_at)}</TableCell><TableCell><div className="flex gap-2"><PromptButton title="重置密码" description={`为 ${u.user_email} 设置新密码。`} placeholder="输入新密码" onConfirm={(pwd) => reset.mutate({ id: u.id, pwd })}>重置密码</PromptButton><ConfirmButton title="删除用户" description={`确认删除用户 ${u.user_email}？`} onConfirm={() => del.mutate(u.id)}>删除</ConfirmButton></div></TableCell></TableRow>)}</TableBody></Table>{users.isLoading && <LoadingText />}</div><Pagination page={page} pageSize={pageSize} total={users.data?.count || 0} onPageChange={setPage} onPageSizeChange={setPageSize} /></CardContent></Card>;
 }
 
-function SettingsCard({ title, description, children, loading, error, onSave, saving, saved, saveError, extraActions, dirty }: { title: string; description: string; children: React.ReactNode; loading?: boolean; error?: string; onSave: () => void; saving?: boolean; saved?: boolean; saveError?: string; extraActions?: React.ReactNode; dirty?: boolean }) { return <Card className="border-slate-200/70 bg-white/95 shadow-sm dark:bg-slate-950/95"><CardHeader><div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><CardTitle>{title}</CardTitle><CardDescription>{description}</CardDescription></div>{dirty && <Badge variant="outline" className="w-fit border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">有未保存修改</Badge>}</div></CardHeader><CardContent className="space-y-5">{loading && <LoadingText />}{error && <ErrorBox message={error} />}<div className="space-y-4">{children}</div><Separator /><div className="flex flex-wrap items-center gap-3 pt-1"><Button disabled={saving} onClick={onSave}><Save className="h-4 w-4" /> {saving ? "保存中..." : dirty ? "保存修改" : "保存设置"}</Button>{extraActions}{saved && <SuccessText>保存成功</SuccessText>}{saveError && <ErrorBox message={saveError} />}</div></CardContent></Card>; }
+function SettingsCard({ title, description, children, loading, error, onSave, saving, saved, saveError, extraActions, dirty }: { title: string; description: string; children: React.ReactNode; loading?: boolean; error?: string; onSave: () => void; saving?: boolean; saved?: boolean; saveError?: string; extraActions?: React.ReactNode; dirty?: boolean }) {
+  return (
+    <Card className="rounded-xl border-slate-200/70 bg-white shadow-none dark:bg-slate-950">
+      <CardHeader className="border-b p-5 dark:border-slate-800">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <CardTitle className="text-base">{title}</CardTitle>
+            <CardDescription className="mt-1 leading-5">{description}</CardDescription>
+          </div>
+          {dirty && <Badge variant="outline" className="w-fit rounded-md border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">有未保存修改</Badge>}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-5 p-5">
+        {loading && <LoadingText />}
+        {error && <ErrorBox message={error} />}
+        <div className="space-y-4">{children}</div>
+        <div className="-mx-5 -mb-5 flex flex-wrap items-center gap-3 border-t bg-slate-50 px-5 py-4 dark:border-slate-800 dark:bg-slate-900/35">
+          <Button disabled={saving} onClick={onSave}><Save className="h-4 w-4" /> {saving ? "保存中..." : dirty ? "保存修改" : "保存设置"}</Button>
+          {extraActions}
+          {saved && <SuccessText>保存成功</SuccessText>}
+          {saveError && <ErrorBox message={saveError} />}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 function Field({ label, children }: { label: string; children: React.ReactNode }) { return <div className="block space-y-2"><div className="text-sm font-medium text-slate-700 dark:text-slate-200">{label}</div>{children}</div>; }
 function FieldArea({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) { return <Field label={label}><Textarea value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder || "每行一个"} className="min-h-28 resize-y" /></Field>; }
 function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) { return <Field label={label}><Input type="number" value={value} onChange={(e) => onChange(Number(e.target.value))} /></Field>; }
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) { return <div className={cn("flex items-center justify-between gap-3 rounded-2xl border p-3 text-sm shadow-sm transition-all", checked ? "border-emerald-300 bg-emerald-50/80 ring-1 ring-emerald-500/10 dark:border-emerald-800 dark:bg-emerald-950/25" : "border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/40")}><span className={cn("font-semibold", checked ? "text-emerald-900 dark:text-emerald-100" : "text-slate-700 dark:text-slate-200")}>{label}</span><div className="flex items-center gap-2"><span className={cn("text-xs font-semibold", checked ? "text-emerald-700 dark:text-emerald-300" : "text-slate-500 dark:text-slate-400")}>{checked ? "已开启" : "已关闭"}</span><Switch checked={checked} onCheckedChange={onChange} /></div></div>; }
+function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) { return <div className={cn("flex items-center justify-between gap-3 rounded-lg border p-3 text-sm transition-colors", checked ? "border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/25" : "border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/40")}><span className={cn("font-semibold", checked ? "text-emerald-900 dark:text-emerald-100" : "text-slate-700 dark:text-slate-200")}>{label}</span><div className="flex items-center gap-2"><span className={cn("text-xs font-medium", checked ? "text-emerald-700 dark:text-emerald-300" : "text-slate-500 dark:text-slate-400")}>{checked ? "已开启" : "已关闭"}</span><Switch aria-label={label} checked={checked} onCheckedChange={onChange} /></div></div>; }
 function InfoPanel({ title, children }: { title: string; children: React.ReactNode }) { return <div className="rounded-xl border bg-slate-50 p-3 dark:bg-slate-900"><div className="mb-2 font-medium">{title}</div>{children}</div>; }
 function JsonPreview({ data }: { data: unknown }) { return <pre className="max-h-[420px] overflow-auto rounded-2xl bg-slate-950 p-4 text-xs leading-5 text-slate-100 shadow-inner">{JSON.stringify(data, null, 2)}</pre>; }
 function TableScrollHint() { return <div className="mb-2 flex items-center justify-between rounded-xl border border-dashed bg-slate-50/70 px-3 py-2 text-xs text-muted-foreground dark:bg-slate-900/30 sm:hidden"><span>表格可左右滑动查看更多字段</span><span>↔</span></div>; }

@@ -60,6 +60,8 @@ export function AttachmentPanel() {
     }
   };
 
+  const noticeVariant = /失败|错误/.test(notice) ? "destructive" : "success";
+
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       <Card>
@@ -76,7 +78,7 @@ export function AttachmentPanel() {
           {!enabled && <Alert variant="warning"><AlertTitle>附件管理未启用</AlertTitle><AlertDescription>当前 Worker 未启用 S3/R2 附件配置，无法使用附件管理。请检查 S3_ENDPOINT / S3_BUCKET 等环境变量。</AlertDescription></Alert>}
           <div className="grid gap-3 sm:grid-cols-[260px_minmax(0,1fr)]"><Input value={prefix} onChange={(e) => setPrefix(e.target.value)} placeholder="上传目录前缀，可选" /><div className="flex items-center text-xs text-muted-foreground">留空则上传到当前邮箱根目录；填写如 invoices 会上传到 invoices/。</div></div>
           <input ref={inputRef} hidden type="file" multiple onChange={(event) => { void upload.mutateAsync(Array.from(event.target.files || [])); event.currentTarget.value = ""; }} />
-          {notice && <Alert variant="success"><AlertDescription>{notice}</AlertDescription></Alert>}
+          {notice && <Alert variant={noticeVariant}><AlertDescription>{notice}</AlertDescription></Alert>}
           {files.error && <Alert variant="destructive"><AlertTitle>加载失败</AlertTitle><AlertDescription>{files.error.message}</AlertDescription></Alert>}
         </CardContent>
       </Card>
@@ -84,7 +86,7 @@ export function AttachmentPanel() {
       <Card>
         <CardHeader><CardTitle>附件列表</CardTitle><CardDescription>列表来自 `/api/attachment/list`。</CardDescription></CardHeader>
         <CardContent>
-          <div className="overflow-hidden rounded-2xl border bg-white dark:bg-slate-950">
+          <div className="overflow-hidden rounded-lg border bg-white dark:bg-slate-950">
             <Table>
               <TableHeader className="bg-slate-50 dark:bg-slate-900"><TableRow><TableHead>Key</TableHead><TableHead className="w-28">类型</TableHead><TableHead className="w-48">操作</TableHead></TableRow></TableHeader>
               <TableBody>{files.data?.results?.map((row) => <TableRow key={row.key}><TableCell className="break-all font-medium">{row.key}</TableCell><TableCell><Badge variant="secondary">Object</Badge></TableCell><TableCell><div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => download(row.key)}><Download className="h-4 w-4" /> 下载</Button><Button size="sm" variant="destructive" onClick={() => confirm(`删除附件 ${row.key}?`) && remove.mutate(row.key)}><Trash2 className="h-4 w-4" /> 删除</Button></div></TableCell></TableRow>)}</TableBody>

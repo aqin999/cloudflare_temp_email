@@ -133,9 +133,9 @@ function normalizeProtocolRelativeUrls(html: string) {
 }
 
 function annotateOriginalImageSources(html: string) {
-  return html.replace(/<img[^>]*>/gi, (tag) => {
+  return html.replace(/<img\b[^>]*>/gi, (tag) => {
     if (/\sdata-original-src\s*=/i.test(tag)) return tag;
-    const src = tag.match(/\ssrc\s*=\s*(["'])(.*?)/i);
+    const src = tag.match(/\ssrc\s*=\s*(["'])(.*?)\1/i);
     if (!src?.[2]) return tag;
     const original = src[2].startsWith("//") ? `https:${src[2]}` : src[2];
     return tag.replace(/>$/, ` data-original-src=${escapeScriptJson(original)}>`);
