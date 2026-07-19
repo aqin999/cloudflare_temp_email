@@ -1,9 +1,65 @@
 ﻿"use client";
 
-import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, Info, RefreshCw, X } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+export type ActionToastVariant = "success" | "error" | "info";
+
+type ActionToastState = {
+  message: string;
+  variant: ActionToastVariant;
+};
+
+export function useActionToast() {
+  const [toast, setToast] = useState<ActionToastState | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const dismissToast = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+    setToast(null);
+  }, []);
+
+  const showToast = useCallback((message: string, variant: ActionToastVariant = "success", duration = 2200) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setToast({ message, variant });
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      setToast(null);
+    }, duration);
+  }, []);
+
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+  }, []);
+
+  return { toast, showToast, dismissToast };
+}
+
+const toastStyles: Record<ActionToastVariant, { icon: typeof Info; className: string; iconClassName: string }> = {
+  success: { icon: CheckCircle2, className: "border-emerald-200 bg-white text-slate-800 dark:border-emerald-900 dark:bg-slate-950 dark:text-slate-100", iconClassName: "text-emerald-600 dark:text-emerald-400" },
+  error: { icon: CircleAlert, className: "border-red-200 bg-white text-slate-800 dark:border-red-900 dark:bg-slate-950 dark:text-slate-100", iconClassName: "text-red-600 dark:text-red-400" },
+  info: { icon: Info, className: "border-slate-200 bg-white text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100", iconClassName: "text-brand-600 dark:text-brand-400" },
+};
+
+export function ActionToast({ toast, onDismiss }: { toast: ActionToastState | null; onDismiss: () => void }) {
+  if (!toast) return null;
+  const config = toastStyles[toast.variant];
+  const Icon = config.icon;
+  return (
+    <div className="pointer-events-none fixed inset-x-3 top-20 z-[100] flex justify-center sm:inset-x-5 sm:justify-end">
+      <div role={toast.variant === "error" ? "alert" : "status"} aria-live={toast.variant === "error" ? "assertive" : "polite"} className={cn("pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-lg border px-3.5 py-3 text-sm shadow-lg shadow-slate-950/10", config.className)}>
+        <Icon className={cn("h-4 w-4 shrink-0", config.iconClassName)} />
+        <span className="min-w-0 flex-1 leading-5">{toast.message}</span>
+        <button type="button" onClick={onDismiss} aria-label="关闭提示" className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"><X className="h-3.5 w-3.5" /></button>
+      </div>
+    </div>
+  );
+}
 
 export function ErrorBox({ message, title = "操作失败" }: { message: string; title?: string }) {
   return <Alert variant="destructive"><AlertTitle>{title}</AlertTitle><AlertDescription>{message}</AlertDescription></Alert>;

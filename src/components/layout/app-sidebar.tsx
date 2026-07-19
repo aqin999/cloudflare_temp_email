@@ -5,7 +5,6 @@ import {
   ChevronDown,
   CircleAlert,
   Database,
-  Home,
   Inbox,
   Mail,
   MailPlus,
@@ -18,7 +17,6 @@ import {
   Settings,
   Shield,
   Sun,
-  UserRound,
   Webhook,
   type LucideIcon,
 } from "lucide-react";
@@ -60,9 +58,8 @@ const routeMap: Record<Exclude<SidebarView, "compose">, string> = {
 
 const navGroups: Array<{ title: string; items: NavItem[] }> = [
   {
-    title: "工作区",
+    title: "邮箱",
     items: [
-      { key: "home", label: "首页", icon: Home },
       { key: "inbox", label: "收件箱", icon: Inbox, requireMailbox: true },
       { key: "sent", label: "发件箱", icon: Send, requireMailbox: true },
     ],
@@ -72,7 +69,6 @@ const navGroups: Array<{ title: string; items: NavItem[] }> = [
     items: [
       { key: "addresses", label: "邮箱地址", icon: Mail },
       { key: "attachments", label: "附件管理", icon: Paperclip, requireMailbox: true },
-      { key: "user", label: "普通用户", icon: UserRound, requireUser: true },
       { key: "settings", label: "设置", icon: Settings },
     ],
   },
@@ -138,15 +134,15 @@ function SidebarLink({
       aria-current={selected ? "page" : undefined}
       aria-label={collapsed ? label : undefined}
       className={cn(
-        "group relative flex h-10 w-full items-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500",
+        "group relative flex h-10 w-full items-center rounded-md text-sm font-medium transition-[background-color,color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500",
         collapsed ? "justify-center px-0" : "gap-3 px-3",
         selected
-          ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
-          : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-white",
+          ? "border-slate-200 bg-white text-slate-950 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          : "text-slate-600 hover:bg-white hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-white",
       )}
     >
-      {selected && <span className="absolute inset-y-2 left-0 w-0.5 rounded-r bg-emerald-600 dark:bg-emerald-400" />}
-      <Icon className={cn("h-[18px] w-[18px] shrink-0", selected ? "text-emerald-700 dark:text-emerald-300" : "text-slate-500 group-hover:text-slate-800 dark:text-slate-500 dark:group-hover:text-slate-200")} />
+      {selected && <span className="absolute inset-y-2 left-[-1px] w-0.5 rounded-r bg-brand-600 dark:bg-brand-400" />}
+      <Icon className={cn("h-[18px] w-[18px] shrink-0", selected ? "text-brand-700 dark:text-brand-300" : "text-slate-500 group-hover:text-slate-800 dark:text-slate-500 dark:group-hover:text-slate-200")} />
       {!collapsed && <span className="min-w-0 flex-1 truncate text-left">{label}</span>}
     </button>
   );
@@ -174,7 +170,7 @@ function SidebarUtility({
       aria-label={collapsed ? label : undefined}
       aria-pressed={pressed}
       className={cn(
-        "flex h-9 w-full items-center rounded-md text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-white",
+        "flex h-9 w-full items-center rounded-md text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-white",
         collapsed ? "justify-center px-0" : "gap-3 px-3",
       )}
     >
@@ -265,6 +261,7 @@ export function AppSidebar({ active = "inbox", onNavigate, onCompose }: { active
   };
 
   const canShowItem = (item: NavItem) => item.key === "home"
+    || item.key === "addresses"
     || hasAdmin
     || (item.requireMailbox ? hasMailbox || hasUser : item.requireUser ? hasUser : hasSession);
   const currentPath = normalizePath(pathname);
@@ -275,21 +272,21 @@ export function AppSidebar({ active = "inbox", onNavigate, onCompose }: { active
       <aside
         data-collapsed={collapsed}
         className={cn(
-          "relative hidden h-screen shrink-0 border-r bg-white transition-[width] duration-200 xl:flex xl:flex-col dark:bg-slate-950",
-          collapsed ? "w-[76px]" : "w-60",
+          "relative hidden h-screen shrink-0 border-r border-slate-200 bg-slate-50 transition-[width] duration-200 xl:flex xl:flex-col dark:border-slate-800 dark:bg-slate-950",
+          collapsed ? "w-[72px]" : "w-60",
         )}
       >
-        <div className={cn("flex h-16 shrink-0 items-center border-b", collapsed ? "justify-center px-2" : "gap-2 px-3")}>
+        <div className={cn("flex h-16 shrink-0 items-center border-b bg-white/70 dark:bg-slate-950", collapsed ? "justify-center px-2" : "gap-2 px-4")}>
           <button
             type="button"
             onClick={() => handleNavigate("home")}
             aria-label="打开首页"
             className={cn(
-              "flex min-w-0 items-center rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+              "flex min-w-0 items-center rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500",
               collapsed ? "justify-center" : "flex-1 gap-2.5",
             )}
           >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-600 text-white shadow-sm">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-600 text-white shadow-sm">
               <Mail className="h-5 w-5" />
             </span>
             {!collapsed && (
@@ -310,12 +307,12 @@ export function AppSidebar({ active = "inbox", onNavigate, onCompose }: { active
           <div className={cn("shrink-0", collapsed ? "px-3 py-3" : "px-3 pb-2 pt-3")}>
             {collapsed ? (
               <CollapsedTooltip label="写邮件">
-                <Button size="icon" className="h-10 w-full rounded-md bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400" onClick={handleCompose} aria-label="写邮件" aria-current={active === "compose" ? "page" : undefined}>
+                <Button size="icon" className="h-10 w-full rounded-md bg-brand-600 text-white hover:bg-brand-700 dark:bg-brand-500 dark:text-slate-950 dark:hover:bg-brand-400" onClick={handleCompose} aria-label="写邮件" aria-current={active === "compose" ? "page" : undefined}>
                   <Plus className="h-4 w-4" />
                 </Button>
               </CollapsedTooltip>
             ) : (
-              <Button className="h-10 w-full justify-start rounded-md bg-emerald-600 px-3 text-white shadow-sm hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400" onClick={handleCompose} aria-current={active === "compose" ? "page" : undefined}>
+              <Button className="h-10 w-full justify-start rounded-md bg-brand-600 px-3 text-white shadow-sm hover:bg-brand-700 dark:bg-brand-500 dark:text-slate-950 dark:hover:bg-brand-400" onClick={handleCompose} aria-current={active === "compose" ? "page" : undefined}>
                 <Plus className="h-4 w-4" />
                 写邮件
               </Button>
@@ -357,13 +354,13 @@ export function AppSidebar({ active = "inbox", onNavigate, onCompose }: { active
                     onClick={toggleAdminMenu}
                     aria-expanded={adminMenuOpen}
                     className={cn(
-                      "relative flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500",
+                      "relative flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500",
                       active === "admin"
-                        ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
+                        ? "bg-brand-50 text-brand-800 dark:bg-brand-950/50 dark:text-brand-200"
                         : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-white",
                     )}
                   >
-                    {active === "admin" && <span className="absolute inset-y-2 left-0 w-0.5 rounded-r bg-emerald-600 dark:bg-emerald-400" />}
+                    {active === "admin" && <span className="absolute inset-y-2 left-0 w-0.5 rounded-r bg-brand-600 dark:bg-brand-400" />}
                     <Shield className="h-[18px] w-[18px] shrink-0" />
                     <span className="min-w-0 flex-1 text-left">管理员</span>
                     <ChevronDown className={cn("h-4 w-4 text-slate-400 transition-transform", adminMenuOpen && "rotate-180")} />
@@ -384,9 +381,9 @@ export function AppSidebar({ active = "inbox", onNavigate, onCompose }: { active
                                 onClick={() => router.push(item.href)}
                                 aria-current={selected ? "page" : undefined}
                                 className={cn(
-                                  "flex h-8 w-full items-center gap-2 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500",
+                                  "flex h-8 w-full items-center gap-2 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500",
                                   selected
-                                    ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
+                                    ? "bg-brand-50 text-brand-800 dark:bg-brand-950/50 dark:text-brand-200"
                                     : "text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-white",
                                 )}
                               >
@@ -405,7 +402,7 @@ export function AppSidebar({ active = "inbox", onNavigate, onCompose }: { active
           )}
         </nav>
 
-        <div className={cn("shrink-0 border-t", collapsed ? "space-y-1 p-3" : "space-y-1 p-2")}>
+        <div className={cn("shrink-0 border-t bg-white/55 dark:bg-slate-950", collapsed ? "space-y-1 p-3" : "space-y-1 p-2")}>
           {!collapsed && hasSession && (
             <div className="flex h-8 items-center gap-2 px-3 text-[11px] text-slate-500 dark:text-slate-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />

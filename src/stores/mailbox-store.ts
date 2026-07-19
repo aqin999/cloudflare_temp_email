@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { ParsedMail } from "@/types/mail";
 
+export type AccentTheme = "emerald" | "ocean" | "cyan" | "indigo" | "graphite";
+
 interface MailboxState {
   currentMailId: number | null;
   sidebarOpen: boolean;
@@ -10,6 +12,8 @@ interface MailboxState {
   notificationsEnabled: boolean;
   listMode: "paged" | "infinite";
   listDensity: "comfortable" | "compact";
+  readingPane: boolean;
+  accentTheme: AccentTheme;
   readMailIds: number[];
   unreadMailIds: number[];
   readThroughMailId: number | null;
@@ -19,6 +23,8 @@ interface MailboxState {
   clearReadMailIds: () => void;
   setListMode: (mode: "paged" | "infinite") => void;
   setListDensity: (density: "comfortable" | "compact") => void;
+  setReadingPane: (enabled: boolean) => void;
+  setAccentTheme: (theme: AccentTheme) => void;
   setCurrentMailId: (id: number | null) => void;
   setSidebarOpen: (open: boolean) => void;
   toggleDarkMode: () => void;
@@ -36,6 +42,8 @@ export const useMailboxStore = create<MailboxState>()(
       notificationsEnabled: false,
       listMode: "paged",
       listDensity: "comfortable",
+      readingPane: false,
+      accentTheme: "emerald",
       readMailIds: [],
       unreadMailIds: [],
       readThroughMailId: null,
@@ -62,13 +70,15 @@ export const useMailboxStore = create<MailboxState>()(
       clearReadMailIds: () => set({ readMailIds: [], unreadMailIds: [], readThroughMailId: null }),
       setListMode: (mode) => set({ listMode: mode }),
       setListDensity: (density) => set({ listDensity: density }),
+      setReadingPane: (enabled) => set({ readingPane: enabled }),
+      setAccentTheme: (theme) => set({ accentTheme: theme }),
       setCurrentMailId: (id) => set({ currentMailId: id }),
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
       toggleDarkMode: () => set((state) => ({ darkMode: !state.darkMode })),
       setAutoRefresh: (enabled) => set({ autoRefresh: enabled }),
       setNotificationsEnabled: (enabled) => set({ notificationsEnabled: enabled }),
     }),
-    { name: "mailbox-store", partialize: (state) => ({ darkMode: state.darkMode, sidebarOpen: state.sidebarOpen, autoRefresh: state.autoRefresh, notificationsEnabled: state.notificationsEnabled, listMode: state.listMode, listDensity: state.listDensity, readMailIds: state.readMailIds, unreadMailIds: state.unreadMailIds, readThroughMailId: state.readThroughMailId }) }
+    { name: "mailbox-store", partialize: (state) => ({ darkMode: state.darkMode, sidebarOpen: state.sidebarOpen, autoRefresh: state.autoRefresh, notificationsEnabled: state.notificationsEnabled, listMode: state.listMode, listDensity: state.listDensity, readingPane: state.readingPane, accentTheme: state.accentTheme, readMailIds: state.readMailIds, unreadMailIds: state.unreadMailIds, readThroughMailId: state.readThroughMailId }) }
   )
 );
 

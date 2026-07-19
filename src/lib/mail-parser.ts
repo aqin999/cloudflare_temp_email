@@ -119,11 +119,13 @@ function inlineCidImages(html: string, attachments: ParsedMail["attachments"]) {
 }
 
 export async function parseMail(item: RawMail): Promise<ParsedMail> {
+  const headerSource = getSourceFromRaw(item.raw || "");
   const base: ParsedMail = {
     id: item.id,
     raw: item.raw || "",
     subject: item.subject || getSubjectFromRaw(item.raw || ""),
-    source: item.source || getSourceFromRaw(item.raw || ""),
+    source: headerSource || item.source || "",
+    envelopeSource: item.envelopeSource || (headerSource && item.source && headerSource !== item.source ? item.source : undefined),
     address: item.address || "",
     created_at: item.created_at || "",
     message: item.message || "",

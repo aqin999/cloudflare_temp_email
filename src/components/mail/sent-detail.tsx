@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { deleteSendboxMail } from "@/lib/api/mail";
 import type { SentMail } from "@/types/mail";
 import { buildMailHtmlDocument } from "@/utils/mail-html";
@@ -18,18 +19,22 @@ export function SentDetail({
   onBack,
   onDeleted,
   onDelete,
+  showBackButton = false,
 }: {
   mail?: SentMail | null;
   onBack?: () => void;
   onDeleted?: () => void;
   onDelete?: (id: number) => Promise<unknown> | unknown;
+  showBackButton?: boolean;
 }) {
   const queryClient = useQueryClient();
   const [showRaw, setShowRaw] = useState(false);
   const [showGeo, setShowGeo] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const mutation = useMutation({
     mutationFn: async (id: number) => (onDelete ? await onDelete(id) : await deleteSendboxMail(id)),
     onSuccess: async () => {
+      setDeleteDialogOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["sendbox"] });
       await queryClient.invalidateQueries({ queryKey: ["admin", "sendbox"] });
       onDeleted?.();
@@ -63,11 +68,11 @@ export function SentDetail({
   };
 
   return (
-    <section className="h-full overflow-auto bg-slate-50/70 p-4 dark:bg-slate-950/30 lg:p-5">
+    <section aria-label="发件详情" className="h-full overflow-auto bg-[#f3f6fa] p-4 dark:bg-slate-950/30 lg:p-5">
       <div className="mx-auto max-w-6xl space-y-4">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <div className="mb-2 flex items-center gap-2 lg:hidden">
+            <div className={`mb-2 flex items-center gap-2 ${showBackButton ? "" : "lg:hidden"}`}>
               <Button variant="ghost" size="sm" onClick={onBack}>
                 <ArrowLeft className="h-4 w-4" /> 返回
               </Button>
@@ -108,7 +113,7 @@ export function SentDetail({
             {showGeo ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             {showGeo ? "收起发件信息" : "显示发件信息"}
           </Button>
-          <Button variant="destructive" size="sm" disabled={mutation.isPending} onClick={() => confirm(`删除发件 #${mail.id}?`) && mutation.mutate(mail.id)}>
+          <Button variant="destructive" size="sm" disabled={mutation.isPending} onClick={() => { mutation.reset(); setDeleteDialogOpen(true); }}>
             <Trash2 className="h-4 w-4" /> 删除
           </Button>
         </div>
@@ -148,6 +153,20 @@ export function SentDetail({
             <pre className="whitespace-pre-wrap p-6 text-sm leading-7 text-slate-900">{parsed.content}</pre>
           )}
         </Card>
+
+        <Dialog open={deleteDialogOpen} onOpenChange={(open) => { if (!mutation.isPending) setDeleteDialogOpen(open); }}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>删除发件记录</DialogTitle>
+              <DialogDescription>发件记录删除后无法恢复。确认删除“{parsed.subject}”？</DialogDescription>
+            </DialogHeader>
+            {mutation.isError && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">{mutation.error instanceof Error ? mutation.error.message : "删除发件记录失败"}</div>}
+            <DialogFooter>
+              <Button variant="outline" disabled={mutation.isPending} onClick={() => setDeleteDialogOpen(false)}>取消</Button>
+              <Button variant="destructive" disabled={mutation.isPending} onClick={() => mutation.mutate(mail.id)}><Trash2 className="h-4 w-4" />{mutation.isPending ? "删除中..." : "删除记录"}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </section>
   );

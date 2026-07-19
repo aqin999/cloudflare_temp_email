@@ -1,32 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Inbox, Info, LockKeyhole, Mail, RefreshCw, UserRound, X, Zap } from "lucide-react";
-import { AdminAuthDialog } from "@/components/admin/admin-auth-dialog";
-import { UserPanel } from "@/components/user/user-panel";
+import dynamic from "next/dynamic";
+import { ArrowRight, CheckCircle2, KeyRound, LockKeyhole, Mail, MailPlus, UserRound, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useOpenSettings } from "@/hooks/use-address";
-import { getStoredHeader, getStoredToken, setStoredHeader } from "@/lib/auth/token";
-import { useRouter } from "next/navigation";
+import { getStoredHeader, getStoredToken } from "@/lib/auth/token";
+import { cn } from "@/lib/utils";
 
-const features = [
-  { icon: Inbox, title: "专业收件体验", desc: "支持分页、无限滚动、HTML 邮件显示和附件管理。" },
-  { icon: UserRound, title: "账号统一管理", desc: "普通用户登录后可绑定多个邮箱，跨设备切换查看。" },
-  { icon: RefreshCw, title: "稳定连接 Worker", desc: "保持现有 Cloudflare Worker 接口，前端更清晰易维护。" },
+const UserPanel = dynamic(() => import("@/components/user/user-panel").then((module) => module.UserPanel), {
+  loading: () => <HomeEntryLoading />,
+});
+
+const workflowSteps = [
+  { step: "01", title: "创建或恢复邮箱", desc: "选择可用域名，或粘贴已有 JWT 凭据。" },
+  { step: "02", title: "复制地址等待收信", desc: "地址会保存在当前设备，可随时刷新收件箱。" },
+  { step: "03", title: "打开邮件获取内容", desc: "直接查看验证码、正文与附件，远程图片默认阻止。" },
 ];
 
 export default function HomePage() {
-  const router = useRouter();
   const { data } = useOpenSettings();
   const [mounted, setMounted] = useState(false);
   const [hasMailbox, setHasMailbox] = useState(false);
   const [hasUser, setHasUser] = useState(false);
   const [hasAdmin, setHasAdmin] = useState(false);
-  const [logoTip, setLogoTip] = useState("");
-  const [showAdminDialog, setShowAdminDialog] = useState(false);
-  const logoClickRef = useRef({ count: 0, timer: 0 });
+  const [entryMode, setEntryMode] = useState<"mailbox" | "account">("mailbox");
 
   useEffect(() => {
     const syncAuth = () => {
@@ -48,72 +48,43 @@ export default function HomePage() {
 
   const title = data?.title || "临时邮箱";
   const domains = data?.domains || [];
-  const primaryHref = hasAdmin ? "/admin" : hasMailbox ? "/inbox" : hasUser ? "/addresses" : "#account";
-  const primaryText = hasAdmin ? "进入管理后台" : hasMailbox ? "进入收件箱" : hasUser ? "创建/恢复邮箱" : "开始使用";
+  const primaryHref = hasAdmin ? "/admin" : hasMailbox ? "/inbox" : "/addresses";
+  const primaryText = hasAdmin ? "进入管理后台" : hasMailbox ? "进入收件箱" : "创建临时邮箱";
+  const hasSession = hasMailbox || hasUser || hasAdmin;
 
-  const openAdminPrompt = () => {
-    setLogoTip("");
-    setShowAdminDialog(true);
-  };
-
-  const submitAdminPassword = async (password: string) => {
-    const trimmed = password.trim();
-    if (!trimmed) return;
-    setStoredHeader("admin", trimmed);
-    setStoredHeader("custom", trimmed);
-    setHasAdmin(true);
-    window.dispatchEvent(new Event("admin-auth-changed"));
-    router.push("/admin");
-  };
-
-  const handleLogoClick = () => {
-    if (hasAdmin) {
-      setLogoTip("");
-      router.push("/admin");
-      return;
-    }
-    window.clearTimeout(logoClickRef.current.timer);
-    logoClickRef.current.count += 1;
-    if (logoClickRef.current.count >= 5) {
-      logoClickRef.current.count = 0;
-      openAdminPrompt();
-      return;
-    }
-    const remain = 5 - logoClickRef.current.count;
-    setLogoTip(`再点击 ${remain} 次进入管理员页面`);
-    logoClickRef.current.timer = window.setTimeout(() => { logoClickRef.current.count = 0; setLogoTip(""); }, 1800);
+  const showAccountLogin = () => {
+    setEntryMode("account");
+    window.requestAnimationFrame(() => document.getElementById("account")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-950">
-      {logoTip && <div className="fixed left-1/2 top-5 z-[9999] flex w-[min(340px,calc(100vw-32px))] -translate-x-1/2 items-center gap-2 rounded-lg border bg-white px-4 py-3 text-sm text-slate-700 shadow-xl"><Info className="h-4 w-4 shrink-0 text-blue-500" /><span className="min-w-0 flex-1">{logoTip}</span><button type="button" aria-label="关闭提示" onClick={() => setLogoTip("")} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"><X className="h-3.5 w-3.5" /></button></div>}
-      <AdminAuthDialog open={showAdminDialog} onOpenChange={setShowAdminDialog} onSubmit={submitAdminPassword} />
-
       <header className="border-b bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
-        <button type="button" onClick={handleLogoClick} className="flex items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-emerald-600 text-white"><Mail className="h-5 w-5" /></span>
+        <Link href="/" aria-label="返回首页" className="flex items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-600 text-white"><Mail className="h-5 w-5" /></span>
           <span><span className="block text-base font-bold tracking-tight">{title}</span><span className="block text-xs text-slate-500">Cloudflare Email Workspace</span></span>
-        </button>
+        </Link>
         <nav className="hidden items-center gap-1 md:flex">
           <a href="#features" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">使用说明</a>
           {hasUser && <Link href="/user" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">用户中心</Link>}
           {hasMailbox && <Link href="/inbox" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">收件箱</Link>}
           {!hasAdmin && <Link href="/admin/login" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">管理员登录</Link>}
-          {hasAdmin && <Link href="/admin" className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">管理后台</Link>}
+          {hasAdmin && <Link href="/admin" className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-brand-700">管理后台</Link>}
         </nav>
         </div>
       </header>
 
-      <section className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(420px,0.75fr)] lg:py-16">
-        <div className="pt-2 lg:pt-8">
+      <section className="mx-auto grid max-w-6xl items-start gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(420px,0.78fr)] lg:gap-12 lg:py-12">
+        <div className="pt-2 lg:pt-7">
           <div className="space-y-4">
-            <h1 className="max-w-3xl text-4xl font-black leading-tight text-slate-950 sm:text-5xl">创建邮箱，立即开始收信</h1>
-            <p className="max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">登录账号或恢复已有邮箱凭据。进入工作台后，可直接复制邮箱地址、刷新收件箱并查看验证码和附件。</p>
+            <div className="text-sm font-semibold text-brand-700">Cloudflare 临时邮箱工作台</div>
+            <h1 className="max-w-3xl text-3xl font-black leading-tight text-slate-950 sm:text-4xl">创建临时邮箱，立即接收邮件</h1>
+            <p className="max-w-2xl text-base leading-7 text-slate-600">无需注册普通用户账号。创建新地址或恢复已有凭据后，即可复制邮箱、刷新收件箱并查看验证码与附件。</p>
           </div>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            {!hasAdmin && <Button size="lg" asChild className="inline-flex h-11 items-center gap-2 rounded-lg bg-emerald-600 px-5 hover:bg-emerald-700"><LinkOrAnchor href={primaryHref}>{primaryText}<ArrowRight className="h-5 w-5" /></LinkOrAnchor></Button>}
-            <Button size="lg" variant={hasAdmin ? "default" : "outline"} className="h-11 rounded-lg bg-white px-5 text-slate-950" asChild><a href="#features">了解使用流程</a></Button>
+            <Button size="lg" asChild className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand-600 px-5 hover:bg-brand-700"><Link href={primaryHref}>{primaryText}<ArrowRight className="h-5 w-5" /></Link></Button>
+            {!hasSession ? <Button size="lg" variant="outline" className="h-11 rounded-lg bg-white px-5 text-slate-950" onClick={showAccountLogin}><UserRound className="h-4 w-4" />登录用户账号</Button> : <Button size="lg" variant="outline" className="h-11 rounded-lg bg-white px-5 text-slate-950" asChild><a href="#features">查看使用流程</a></Button>}
           </div>
           <div className="mt-8 border-t pt-5">
             <div className="mb-2 text-xs font-semibold uppercase text-slate-500">可用邮箱域名</div>
@@ -124,22 +95,28 @@ export default function HomePage() {
         </div>
 
         <section id="account" className="scroll-mt-6">
-          {!mounted ? <HomeStatusCard hasMailbox={false} hasUser={false} hasAdmin={false} /> : hasAdmin ? <HomeStatusCard hasMailbox={hasMailbox} hasUser={hasUser} hasAdmin={hasAdmin} /> : hasUser ? <HomeStatusCard hasMailbox={hasMailbox} hasUser={hasUser} hasAdmin={hasAdmin} /> : <UserPanel compact />}
+          {!mounted ? <HomeEntryLoading /> : hasSession ? <HomeStatusCard hasMailbox={hasMailbox} hasUser={hasUser} hasAdmin={hasAdmin} /> : <div className="space-y-3"><div role="tablist" aria-label="开始方式" className="grid grid-cols-2 rounded-lg border bg-white p-1"><button type="button" role="tab" aria-selected={entryMode === "mailbox"} onClick={() => setEntryMode("mailbox")} className={cn("h-9 rounded-md px-3 text-sm font-semibold transition", entryMode === "mailbox" ? "bg-slate-950 text-white shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-slate-950")}>临时邮箱</button><button type="button" role="tab" aria-selected={entryMode === "account"} onClick={() => setEntryMode("account")} className={cn("h-9 rounded-md px-3 text-sm font-semibold transition", entryMode === "account" ? "bg-slate-950 text-white shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-slate-950")}>用户账号</button></div>{entryMode === "mailbox" ? <HomeMailboxStart domains={domains} /> : <UserPanel compact />}</div>}
         </section>
       </section>
 
       <section id="features" className="border-t bg-white">
-        <div className="mx-auto grid max-w-6xl px-5 py-10 sm:px-8 md:grid-cols-3 md:divide-x">
-          {features.map((item) => <div key={item.title} className="py-5 md:px-7 md:py-2 first:pl-0 last:pr-0"><div className="mb-4 grid h-10 w-10 place-items-center rounded-lg bg-emerald-50 text-emerald-700"><item.icon className="h-5 w-5" /></div><h3 className="font-bold">{item.title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{item.desc}</p></div>)}
+        <div className="mx-auto max-w-6xl px-5 py-9 sm:px-8">
+          <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between"><h2 className="text-xl font-bold">三步完成收信</h2><p className="text-sm text-slate-500">地址与凭据由你控制，邮件内容默认按隐私优先方式显示。</p></div>
+          <ol className="grid border-y md:grid-cols-3 md:divide-x">
+            {workflowSteps.map((item) => <li key={item.step} className="flex gap-4 py-5 md:px-6 first:pl-0 last:pr-0"><span className="font-mono text-sm font-bold text-brand-700">{item.step}</span><div><h3 className="font-bold">{item.title}</h3><p className="mt-1.5 text-sm leading-6 text-slate-500">{item.desc}</p></div></li>)}
+          </ol>
         </div>
       </section>
     </main>
   );
 }
 
-function LinkOrAnchor({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
-  if (href.startsWith("#")) return <a href={href} className={className}>{children}</a>;
-  return <Link href={href} className={className}>{children}</Link>;
+function HomeEntryLoading() {
+  return <div aria-busy="true" aria-label="正在读取登录状态" className="h-[430px] animate-pulse rounded-xl border bg-white p-6 shadow-sm"><div className="h-11 w-11 rounded-lg bg-slate-100" /><div className="mt-6 h-6 w-44 rounded bg-slate-100" /><div className="mt-3 h-4 w-64 max-w-full rounded bg-slate-100" /><div className="mt-8 h-11 rounded-lg bg-slate-100" /><div className="mt-3 h-11 rounded-lg bg-slate-100" /></div>;
+}
+
+function HomeMailboxStart({ domains }: { domains: string[] }) {
+  return <Card className="overflow-hidden border-slate-200 bg-white shadow-lg shadow-slate-200/50"><CardContent className="p-6 sm:p-8"><div className="flex items-start justify-between gap-4"><div><div className="text-sm font-semibold text-brand-700">无需用户账号</div><h2 className="mt-1 text-2xl font-bold">创建或恢复邮箱</h2><p className="mt-2 text-sm leading-6 text-slate-500">邮箱凭据仅保存在当前浏览器。创建后可立即进入收件箱。</p></div><span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-brand-600 text-white"><MailPlus className="h-5 w-5" /></span></div><div className="mt-6 grid gap-3"><Button size="lg" className="h-11 justify-between" asChild><Link href="/addresses#create-mailbox"><span className="inline-flex items-center gap-2"><MailPlus className="h-4 w-4" />创建新邮箱</span><ArrowRight className="h-4 w-4" /></Link></Button><Button size="lg" variant="outline" className="h-11 justify-between" asChild><Link href="/addresses#restore-mailbox"><span className="inline-flex items-center gap-2"><KeyRound className="h-4 w-4" />恢复已有凭据</span><ArrowRight className="h-4 w-4" /></Link></Button></div><div className="mt-6 flex items-start gap-3 border-t pt-5 text-xs leading-5 text-slate-500"><LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" /><span>{domains.length ? `当前可用 ${domains.length} 个邮箱域名，创建前可预览完整地址。` : "正在读取可用域名；Worker 返回配置后即可创建地址。"}</span></div></CardContent></Card>;
 }
 
 function HomeStatusCard({ hasMailbox, hasUser, hasAdmin }: { hasMailbox: boolean; hasUser: boolean; hasAdmin: boolean }) {
@@ -148,7 +125,7 @@ function HomeStatusCard({ hasMailbox, hasUser, hasAdmin }: { hasMailbox: boolean
       <CardContent className="space-y-5 p-6 sm:p-8">
         <div className="flex items-center justify-between">
           <div><div className="text-sm text-slate-500">当前状态</div><div className="mt-1 text-2xl font-bold">{hasAdmin ? "管理员已登录" : hasUser ? "账号已登录" : "准备就绪"}</div></div>
-          <span className="grid h-11 w-11 place-items-center rounded-lg bg-emerald-600 text-white"><Zap className="h-5 w-5" /></span>
+          <span className="grid h-11 w-11 place-items-center rounded-lg bg-brand-600 text-white"><Zap className="h-5 w-5" /></span>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <StatusItem active={hasUser} title="用户账号" text={hasUser ? "已登录" : "未登录"} />
@@ -159,7 +136,7 @@ function HomeStatusCard({ hasMailbox, hasUser, hasAdmin }: { hasMailbox: boolean
           <div className="mb-4 flex items-center gap-2 text-sm text-emerald-300"><CheckCircle2 className="h-4 w-4" /> 下一步</div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button className="flex-1" asChild><Link href={hasAdmin ? "/admin" : hasMailbox ? "/inbox" : "/addresses"}>{hasAdmin ? "进入管理后台" : hasMailbox ? "打开收件箱" : "创建/恢复邮箱"}</Link></Button>
-            <Button className="flex-1 bg-white/10 text-white hover:bg-white/15" variant="outline" asChild><Link href={hasUser ? "/user" : "/"}>{hasUser ? "用户中心" : "返回首页"}</Link></Button>
+            <Button className="flex-1 bg-white/10 text-white hover:bg-white/15" variant="outline" asChild><Link href={hasUser ? "/user" : "/addresses"}>{hasUser ? "用户中心" : "管理邮箱地址"}</Link></Button>
           </div>
         </div>
       </CardContent>

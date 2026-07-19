@@ -1,4 +1,4 @@
-﻿import * as React from "react";
+import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -11,7 +11,7 @@ const SelectTrigger = React.forwardRef<React.ElementRef<typeof SelectPrimitive.T
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-10 w-full items-center justify-between rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-950 shadow-sm ring-offset-background transition-colors placeholder:text-slate-500 hover:border-emerald-300 hover:bg-emerald-50/30 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-50 data-[state=open]:border-emerald-500 data-[state=open]:bg-emerald-50 data-[state=open]:ring-2 data-[state=open]:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-50 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/20 dark:data-[state=open]:border-emerald-500 dark:data-[state=open]:bg-emerald-950/30 [&>span]:line-clamp-1",
+      "flex h-10 w-full items-center justify-between rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-950 shadow-sm ring-offset-background transition-colors placeholder:text-slate-500 hover:border-brand-300 hover:bg-brand-50/30 focus:outline-none focus:ring-2 focus:ring-brand-500/25 disabled:cursor-not-allowed disabled:opacity-50 data-[state=open]:border-brand-500 data-[state=open]:bg-brand-50 data-[state=open]:ring-2 data-[state=open]:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-50 dark:hover:border-brand-600 dark:hover:bg-brand-950/20 dark:data-[state=open]:border-brand-500 dark:data-[state=open]:bg-brand-950/30 [&>span]:line-clamp-1",
       className
     )}
     {...props}
@@ -65,12 +65,12 @@ const SelectItem = React.forwardRef<React.ElementRef<typeof SelectPrimitive.Item
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex w-full cursor-default select-none items-center rounded-xl py-2.5 pl-9 pr-3 text-sm font-medium text-slate-900 outline-none transition-colors focus:bg-emerald-50 focus:text-emerald-950 data-[highlighted]:bg-emerald-50 data-[highlighted]:text-emerald-950 data-[state=checked]:bg-emerald-100 data-[state=checked]:text-emerald-950 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 dark:text-slate-100 dark:focus:bg-emerald-950/40 dark:focus:text-emerald-100 dark:data-[highlighted]:bg-emerald-950/40 dark:data-[highlighted]:text-emerald-100 dark:data-[state=checked]:bg-emerald-900/50 dark:data-[state=checked]:text-emerald-50",
+      "relative flex w-full cursor-default select-none items-center rounded-xl py-2.5 pl-9 pr-3 text-sm font-medium text-slate-900 outline-none transition-colors focus:bg-brand-50 focus:text-brand-950 data-[highlighted]:bg-brand-50 data-[highlighted]:text-brand-950 data-[state=checked]:bg-brand-100 data-[state=checked]:text-brand-950 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 dark:text-slate-100 dark:focus:bg-brand-950/40 dark:focus:text-brand-100 dark:data-[highlighted]:bg-brand-950/40 dark:data-[highlighted]:text-brand-100 dark:data-[state=checked]:bg-brand-900/50 dark:data-[state=checked]:text-brand-50",
       className
     )}
     {...props}
   >
-    <span className="absolute left-2.5 flex h-4 w-4 items-center justify-center rounded-full text-emerald-700 dark:text-emerald-300"><SelectPrimitive.ItemIndicator><Check className="h-4 w-4" /></SelectPrimitive.ItemIndicator></span>
+    <span className="absolute left-2.5 flex h-4 w-4 items-center justify-center rounded-full text-brand-700 dark:text-brand-300"><SelectPrimitive.ItemIndicator><Check className="h-4 w-4" /></SelectPrimitive.ItemIndicator></span>
     <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
   </SelectPrimitive.Item>
 ));

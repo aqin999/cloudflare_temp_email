@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 import { clearStoredHeader, getStoredHeader } from "@/lib/auth/token";
 
 const Dashboard = dynamic(() => import("./dashboard-panel").then((mod) => mod.Dashboard), { ssr: false, loading: () => <AdminTabLoading /> });
@@ -104,9 +105,9 @@ function AdminLogin({ secret, onLogin, clearSecret }: { secret: string; onLogin:
 
   return (
     <div className="mx-auto max-w-xl">
-      <Card className="shadow-sm">
+      <Card className="rounded-xl shadow-sm">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-emerald-600" /> 管理员登录</CardTitle>
+          <CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-brand-600" /> 管理员登录</CardTitle>
           <CardDescription>请输入 Worker 中 ADMIN_PASSWORDS 配置的管理员密码。若 Worker 同时配置了站点访问密码，请填写下方可选项。</CardDescription>
         </CardHeader>
         <CardContent>
@@ -126,11 +127,20 @@ function AdminLogin({ secret, onLogin, clearSecret }: { secret: string; onLogin:
 }
 
 function AdminTabLoading() {
-  return <div className="flex items-center gap-2 rounded-2xl border bg-white p-6 text-sm text-muted-foreground shadow-sm dark:bg-slate-950"><RefreshCw className="h-4 w-4 animate-spin text-emerald-600" /> 正在加载当前后台模块...</div>;
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950" role="status" aria-label="正在加载当前后台模块">
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-10 rounded-lg" />
+        <div className="flex-1 space-y-2"><Skeleton className="h-4 w-36" /><Skeleton className="h-3 w-64 max-w-full" /></div>
+        <RefreshCw className="size-4 animate-spin text-brand-600" />
+      </div>
+      <div className="mt-5 grid gap-3 sm:grid-cols-3"><Skeleton className="h-24" /><Skeleton className="h-24" /><Skeleton className="h-24" /></div>
+    </div>
+  );
 }
 
 function ComposeNotice({ draft, onClose }: { draft: ComposeDraft; onClose: () => void }) {
-  return <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"><div className="flex items-start justify-between gap-3"><div><div className="font-semibold">已生成写信草稿</div><div className="mt-1">收件人：{draft.to || "未填写"}；主题：{draft.subject}</div></div><Button size="sm" variant="outline" onClick={onClose}>关闭</Button></div></div>;
+  return <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"><div className="flex items-start justify-between gap-3"><div><div className="font-semibold">已生成写信草稿</div><div className="mt-1">收件人：{draft.to || "未填写"}；主题：{draft.subject}</div></div><Button size="sm" variant="outline" onClick={onClose}>关闭</Button></div></div>;
 }
 
 function ErrorBox({ message }: { message: string }) {

@@ -188,7 +188,8 @@ function looksEncodedOrHtml(value: string) {
 export function summarizeMail(item: RawMail): RawMail {
   if (!item.raw) return item;
   const subject = item.subject || decodeMimeWords(getRawHeader(item.raw, "Subject"));
-  const from = item.source || decodeMimeWords(getRawHeader(item.raw, "From"));
+  const headerFrom = decodeMimeWords(getRawHeader(item.raw, "From"));
+  const from = headerFrom || item.source;
   const rawPreview = bodyPreview(item.raw);
   const existingText = item.text || (item.message ? stripTags(item.message) : "");
   const text = rawPreview || (looksEncodedOrHtml(existingText) ? bodyPreview(item.raw) : normalizePreview(stripTags(existingText)));
@@ -196,6 +197,7 @@ export function summarizeMail(item: RawMail): RawMail {
     ...item,
     subject: subject || item.subject,
     source: from || item.source,
+    envelopeSource: item.envelopeSource || (headerFrom && item.source && headerFrom !== item.source ? item.source : undefined),
     text,
   };
 }

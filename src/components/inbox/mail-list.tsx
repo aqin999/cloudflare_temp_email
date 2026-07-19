@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { MailOpen, Paperclip } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { MailOpen, MailPlus, MoreHorizontal, Paperclip, RefreshCw, SearchX } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MailboxEmptyState } from "@/components/inbox/mailbox-empty-state";
 import { cn } from "@/lib/utils";
 import type { RawMail } from "@/types/mail";
-import { extractName, formatDate, getInitial } from "@/utils/format";
+import { extractAddress, extractName, formatDate } from "@/utils/format";
 import { isMailRead, useMailboxStore } from "@/stores/mailbox-store";
 
 type MailListProps = {
@@ -22,14 +23,47 @@ type MailListProps = {
   onToggleSelected?: (id: number) => void;
   onFilteredCountChange?: (count: number) => void;
   onFilteredSelectionChange?: (mail: RawMail | null) => void;
+  onRefresh?: () => void | Promise<void>;
+  onManageAddress?: () => void;
+  onClearQuery?: () => void;
+  refreshing?: boolean;
 };
 
-export function MailList({ mails, selectedId, loading, query, onSelect, footer, selectable = false, selectedIds = [], onToggleSelected, onFilteredCountChange, onFilteredSelectionChange }: MailListProps) {
+const groupOrder = ["今天", "昨天", "更早"] as const;
+
+function parseDate(value?: string) {
+  if (!value) return null;
+  const date = new Date(value.includes("T") ? value : `${value} UTC`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function getDateGroup(value?: string): typeof groupOrder[number] {
+  const date = parseDate(value);
+  if (!date) return "更早";
+  const today = new Date();
+  const startToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  const startMail = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const days = Math.round((startToday - startMail) / 86_400_000);
+  if (days <= 0) return "今天";
+  if (days === 1) return "昨天";
+  return "更早";
+}
+
+function downloadMail(mail: RawMail) {
+  const source = mail.raw || mail.message || mail.text || "";
+  const url = URL.createObjectURL(new Blob([source], { type: "message/rfc822;charset=utf-8" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${mail.subject || `mail-${mail.id}`}.eml`.replace(/[\\/:*?"<>|]/g, "_");
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function MailList({ mails, selectedId, loading, query, onSelect, footer, selectable = false, selectedIds = [], onToggleSelected, onFilteredCountChange, onFilteredSelectionChange, onRefresh, onManageAddress, onClearQuery, refreshing = false }: MailListProps) {
   const readMailIds = useMailboxStore((state) => state.readMailIds);
   const unreadMailIds = useMailboxStore((state) => state.unreadMailIds);
   const readThroughMailId = useMailboxStore((state) => state.readThroughMailId);
-  const listDensity = useMailboxStore((state) => state.listDensity);
-  const compact = listDensity === "compact";
+  const compact = useMailboxStore((state) => state.listDensity) === "compact";
   const markMailRead = useMailboxStore((state) => state.markMailRead);
   const markMailUnread = useMailboxStore((state) => state.markMailUnread);
 
@@ -38,6 +72,10 @@ export function MailList({ mails, selectedId, loading, query, onSelect, footer, 
     if (!keyword) return mails;
     return mails.filter((mail) => [mail.subject, mail.source, mail.address, mail.text].join(" ").toLowerCase().includes(keyword));
   }, [mails, query]);
+
+  const grouped = useMemo(() => groupOrder
+    .map((label) => ({ label, mails: filtered.filter((mail) => getDateGroup(mail.created_at) === label) }))
+    .filter((group) => group.mails.length > 0), [filtered]);
 
   useEffect(() => {
     onFilteredCountChange?.(filtered.length);
@@ -50,111 +88,82 @@ export function MailList({ mails, selectedId, loading, query, onSelect, footer, 
   }, [filtered, loading, onFilteredSelectionChange, query, selectedId]);
 
   if (loading) {
-    return (
-      <div className="h-full space-y-3 overflow-hidden p-3">
-        {Array.from({ length: 8 }).map((_, index) => (
-          <Skeleton key={index} className={cn(compact ? "h-16" : "h-24", "rounded-2xl")} />
-        ))}
-      </div>
-    );
+    return <div className="h-full overflow-hidden bg-white dark:bg-slate-950">{Array.from({ length: 10 }).map((_, index) => <Skeleton key={index} className={cn("mx-4 my-2 rounded-md", compact ? "h-10" : "h-14")} />)}</div>;
   }
 
   if (!filtered.length) {
+    const hasQuery = Boolean(query?.trim());
     return (
-      <div className="grid h-full place-items-center p-8 text-center text-sm text-muted-foreground">
-        <div>
-          <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-900">
-            <MailOpen className="h-5 w-5" />
-          </div>
-          <div className="font-medium text-slate-700 dark:text-slate-200">{query ? "没有匹配的邮件" : "暂无邮件"}</div>
-          <p className="mt-1 text-xs leading-5">{query ? "尝试缩短关键词，或搜索发件人和收件地址。" : "当前邮箱还没有收到邮件，可以稍后刷新重试。"}</p>
-        </div>
-      </div>
+      <MailboxEmptyState
+        icon={hasQuery ? SearchX : MailOpen}
+        title={hasQuery ? "没有匹配的邮件" : "收件箱还是空的"}
+        description={hasQuery ? "没有找到符合当前关键词的邮件，可以清除搜索后查看全部内容。" : "如果正在等待验证码或通知，可以刷新收件箱；也可以切换或恢复其他邮箱地址。"}
+      >
+        {hasQuery && onClearQuery && <Button variant="outline" onClick={onClearQuery}><SearchX className="h-4 w-4" />清除搜索</Button>}
+        {onRefresh && <Button disabled={refreshing} onClick={() => void onRefresh()}><RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} />{refreshing ? "刷新中" : "刷新收件箱"}</Button>}
+        {!hasQuery && onManageAddress && <Button variant="outline" onClick={onManageAddress}><MailPlus className="h-4 w-4" />创建/恢复邮箱</Button>}
+      </MailboxEmptyState>
     );
   }
 
   return (
-    <div className="h-full overflow-y-auto overflow-x-hidden scroll-smooth bg-white dark:bg-slate-950">
-      {filtered.map((mail) => {
-        const selected = selectedId === mail.id;
-        const checked = selectedIds.includes(mail.id);
-        const sender = extractName(mail.source);
-        const read = isMailRead({ readMailIds, unreadMailIds, readThroughMailId }, mail.id);
-
-        return (
-          <div
-            key={mail.id}
-            className={cn(
-              "flex border-b border-slate-100 transition hover:bg-slate-50 dark:border-slate-900 dark:hover:bg-slate-900/60",
-              checked && "bg-emerald-50/70 dark:bg-emerald-950/20",
-              selected && "bg-emerald-50/90 ring-1 ring-inset ring-emerald-100 dark:bg-emerald-950/30 dark:ring-emerald-900/50",
-            )}
-          >
-            {selectable && (
-              <label className={cn("flex shrink-0 items-start px-3", compact ? "py-2" : "py-3")} onClick={(event) => event.stopPropagation()}>
-                <input
-                  type="checkbox"
-                  className="mt-3 h-4 w-4 accent-emerald-600"
-                  checked={checked}
-                  onChange={() => onToggleSelected?.(mail.id)}
-                  aria-label={`选择邮件 #${mail.id}`}
-                />
-              </label>
-            )}
-            <button
-              onClick={() => {
-                markMailRead(mail.id);
-                onSelect(mail);
-              }}
-              className={cn("group flex min-w-0 flex-1 gap-3 px-3 text-left transition", compact ? "py-2" : "py-3", !read && "bg-white dark:bg-slate-950")}
-            >
-              <div className="relative shrink-0">
-                <Avatar className={cn("mt-0.5", compact ? "h-8 w-8" : "h-10 w-10")}>
-                  <AvatarFallback className={cn("bg-emerald-100 text-sm font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", !read && "bg-emerald-500 text-white dark:bg-emerald-500 dark:text-white")}>
-                    {getInitial(sender)}
-                  </AvatarFallback>
-                </Avatar>
-                {!read && <span className="absolute -left-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-950" />}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className={cn("truncate text-[13px] leading-5 text-slate-950 dark:text-slate-100", read ? "font-semibold" : "font-bold")}>{mail.subject || "无主题"}</div>
-                    <div className={cn("mt-0.5 truncate text-xs text-muted-foreground", !read && "font-semibold text-slate-700 dark:text-slate-300")}>{sender}</div>
-                  </div>
-                  <time className="shrink-0 whitespace-nowrap text-[11px] text-muted-foreground">{formatDate(mail.created_at)}</time>
-                </div>
-                {!compact && <p className={cn("mt-1 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-slate-400", !read && "text-slate-700 dark:text-slate-300")}>{mail.text}</p>}
-                <div className={cn("flex min-w-0 items-center gap-1.5", compact ? "mt-1" : "mt-2")}>
-                  <Badge variant={read ? "secondary" : "default"} className="h-6 shrink-0 rounded-full px-2 font-mono text-[11px]">#{mail.id}</Badge>
-                  {!read && <Badge variant="outline" className="h-6 shrink-0 rounded-full px-2 text-[11px]">未读</Badge>}
-                  {mail.address && <Badge variant="outline" className="h-6 min-w-0 max-w-[180px] truncate rounded-full px-2 text-[11px]">收件 {mail.address}</Badge>}
-                  {!!mail.attachments?.length && <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      if (read) markMailUnread(mail.id);
-                      else markMailRead(mail.id);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.stopPropagation();
-                        if (read) markMailUnread(mail.id);
-                        else markMailRead(mail.id);
-                      }
-                    }}
-                    className="ml-auto hidden shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-muted-foreground transition hover:bg-slate-100 group-hover:inline-flex dark:hover:bg-slate-900"
-                  >
-                    <MailOpen className="h-3 w-3" />{read ? "未读" : "已读"}
-                  </span>
-                </div>
-              </div>
-            </button>
+    <div className="h-full overflow-y-auto overflow-x-hidden scroll-smooth bg-white dark:bg-slate-950" role="list" aria-label="邮件列表">
+      {grouped.map((group) => (
+        <section key={group.label} aria-labelledby={`mail-group-${group.label}`}>
+          <div id={`mail-group-${group.label}`} className="sticky top-0 z-10 flex h-8 items-center border-b border-slate-200 bg-[#f8fafc]/95 px-3 text-xs font-semibold text-slate-600 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 dark:text-slate-300">
+            {group.label}<span className="ml-1 font-normal text-slate-400">（{group.mails.length} 封）</span>
           </div>
-        );
-      })}
+          {group.mails.map((mail) => {
+            const selected = selectedId === mail.id;
+            const checked = selectedIds.includes(mail.id);
+            const senderName = extractName(mail.source);
+            const senderAddress = extractAddress(mail.source) || senderName;
+            const read = isMailRead({ readMailIds, unreadMailIds, readThroughMailId }, mail.id);
+
+            return (
+              <div
+                key={mail.id}
+                role="listitem"
+                className={cn(
+                  "@container grid grid-cols-[36px_28px_minmax(0,1fr)_36px] items-stretch border-b border-slate-200/80 transition-colors dark:border-slate-800",
+                  compact ? "min-h-10" : "min-h-14",
+                  "hover:bg-slate-50 dark:hover:bg-slate-900/60",
+                  (checked || selected) && "bg-brand-50/70 dark:bg-brand-950/25",
+                )}
+              >
+                <label className="grid place-items-center" onClick={(event) => event.stopPropagation()}>
+                  {selectable && <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={checked} onChange={() => onToggleSelected?.(mail.id)} aria-label={`选择邮件 ${mail.subject || mail.id}`} />}
+                </label>
+                <button type="button" onClick={() => read ? markMailUnread(mail.id) : markMailRead(mail.id)} className="grid place-items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500" aria-label={read ? "标为未读" : "标为已读"}>
+                  <span className={cn("h-2.5 w-2.5 rounded-full border", read ? "border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-950" : "border-brand-500 bg-brand-500")} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { markMailRead(mail.id); onSelect(mail); }}
+                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_96px] items-center gap-x-3 px-2 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 @xl:grid-cols-[minmax(120px,200px)_minmax(0,1fr)_28px_96px] @xl:gap-x-4 @xl:py-0"
+                >
+                  <span title={senderName !== senderAddress ? `${senderName} · ${senderAddress}` : senderAddress} className={cn("truncate text-sm text-slate-800 dark:text-slate-200", !read && "font-semibold text-slate-950 dark:text-white")}>{senderAddress}</span>
+                  <span className="col-span-2 min-w-0 truncate text-sm @xl:col-span-1">
+                    <span className={cn("text-slate-800 dark:text-slate-100", !read && "font-semibold text-slate-950 dark:text-white")}>{mail.subject || "无主题"}</span>
+                    {!compact && mail.text && <span className="ml-2 text-slate-400 dark:text-slate-500">— {mail.text}</span>}
+                  </span>
+                  <span className="hidden justify-center text-slate-400 @xl:flex">{!!mail.attachments?.length && <Paperclip className="h-4 w-4" />}</span>
+                  <time className="col-start-2 row-start-1 whitespace-nowrap text-right text-xs text-slate-500 dark:text-slate-400 @xl:col-auto @xl:row-auto">{formatDate(mail.created_at)}</time>
+                </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" className="grid place-items-center text-slate-400 transition hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:hover:text-slate-200" aria-label={`邮件 ${mail.subject || mail.id} 的更多操作`}><MoreHorizontal className="h-4 w-4" /></button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => read ? markMailUnread(mail.id) : markMailRead(mail.id)}><MailOpen className="h-4 w-4" />{read ? "标为未读" : "标为已读"}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => downloadMail(mail)}>下载 EML</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            );
+          })}
+        </section>
+      ))}
       {footer}
     </div>
   );

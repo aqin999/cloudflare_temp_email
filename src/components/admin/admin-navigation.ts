@@ -1,4 +1,4 @@
-﻿import { BarChart3, Database, Inbox, MailPlus, Send, Settings, Webhook } from "lucide-react";
+import { BarChart3, CircleAlert, Database, Inbox, MailPlus, Send, Settings, Webhook } from "lucide-react";
 import type { AdminTab, AdminTabItem, AdminTabMeta } from "./admin-types";
 
 export const adminTabRouteMap: Record<AdminTab, string> = {
@@ -19,7 +19,7 @@ export const adminTabs: AdminTabItem[] = [
   { key: "addresses", label: "邮箱地址", icon: Database },
   { key: "create", label: "创建邮箱", icon: MailPlus },
   { key: "mails", label: "所有邮件", icon: Inbox },
-  { key: "unknown", label: "未知邮件", icon: Inbox },
+  { key: "unknown", label: "未知邮件", icon: CircleAlert },
   { key: "sendbox", label: "发件箱", icon: Send },
   { key: "worker", label: "Worker 配置", icon: Settings },
   { key: "advanced", label: "高级功能", icon: Webhook },

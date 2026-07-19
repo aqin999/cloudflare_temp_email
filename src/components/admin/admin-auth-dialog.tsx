@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { FormEvent, useEffect, useState } from "react";
 import { KeyRound, ShieldCheck } from "lucide-react";
@@ -52,25 +52,25 @@ export function AdminAuthDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="overflow-hidden border-slate-200 bg-white p-0 text-slate-950 shadow-2xl dark:border-slate-700 dark:bg-slate-950 dark:text-slate-50 sm:max-w-[460px]">
-        <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-6 text-white">
-          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-white/10 text-emerald-200 ring-1 ring-white/10">
-            <ShieldCheck className="h-6 w-6" />
+      <DialogContent className="overflow-hidden rounded-lg border-slate-200 bg-white p-0 text-slate-950 shadow-xl dark:border-slate-700 dark:bg-slate-950 dark:text-slate-50 sm:max-w-[440px]">
+        <div className="border-b bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-900/45">
+          <div className="grid size-11 place-items-center rounded-lg bg-brand-600 text-white shadow-sm">
+            <ShieldCheck className="size-5" />
           </div>
           <DialogHeader className="mt-5 text-left">
-            <DialogTitle className="text-xl text-white">{title}</DialogTitle>
-            <DialogDescription className="max-w-sm leading-6 text-slate-300">{description}</DialogDescription>
+            <DialogTitle className="text-xl text-slate-950 dark:text-slate-50">{title}</DialogTitle>
+            <DialogDescription className="max-w-sm leading-6 text-muted-foreground">{description}</DialogDescription>
           </DialogHeader>
         </div>
-        <form className="space-y-4 bg-white p-6 text-slate-950 dark:bg-slate-950 dark:text-slate-50" onSubmit={submit}>
-          <label className="block space-y-2">
+        <form className="flex flex-col gap-4 bg-white p-6 text-slate-950 dark:bg-slate-950 dark:text-slate-50" onSubmit={submit}>
+          <label className="flex flex-col gap-2">
             <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">管理员密码</span>
-            <Input autoFocus type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="请输入管理员密码" autoComplete="current-password" className="h-11 rounded-xl border-slate-300 bg-white text-slate-950 placeholder:text-slate-400 focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50 dark:placeholder:text-slate-500" />
+            <Input autoFocus type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="请输入管理员密码" autoComplete="current-password" className="h-10" />
           </label>
           {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
           <DialogFooter>
-            <Button type="button" variant="outline" className="rounded-xl border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800" onClick={() => onOpenChange(false)}>取消</Button>
-            <Button type="submit" className="rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-500" disabled={!password.trim() || submitting}><KeyRound className="h-4 w-4" /> {submitting ? "正在进入..." : submitLabel}</Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
+            <Button type="submit" className="bg-brand-600 text-white hover:bg-brand-700" disabled={!password.trim() || submitting}><KeyRound className="h-4 w-4" /> {submitting ? "正在进入..." : submitLabel}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

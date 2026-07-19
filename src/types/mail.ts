@@ -5,6 +5,7 @@ export interface RawMail {
   text?: string;
   subject?: string;
   source?: string;
+  envelopeSource?: string;
   address?: string;
   created_at?: string;
   metadata?: unknown;

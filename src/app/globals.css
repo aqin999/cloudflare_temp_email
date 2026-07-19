@@ -1,15 +1,40 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));
 
+@theme inline {
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-brand-950: var(--brand-950);
+}
+
 :root {
+  --brand-50: #ecfdf5;
+  --brand-100: #d1fae5;
+  --brand-200: #a7f3d0;
+  --brand-300: #6ee7b7;
+  --brand-400: #34d399;
+  --brand-500: #10b981;
+  --brand-600: #059669;
+  --brand-700: #047857;
+  --brand-800: #065f46;
+  --brand-900: #064e3b;
+  --brand-950: #022c22;
   --background: 0 0% 100%;
   --foreground: 222.2 84% 4.9%;
   --card: 0 0% 100%;
   --card-foreground: 222.2 84% 4.9%;
   --popover: 0 0% 100%;
   --popover-foreground: 222.2 84% 4.9%;
-  --primary: 173 80% 28%;
+  --primary: 161.4 93.5% 30.4%;
   --primary-foreground: 210 40% 98%;
   --secondary: 210 40% 96.1%;
   --secondary-foreground: 222.2 47.4% 11.2%;
@@ -21,7 +46,7 @@
   --destructive-foreground: 210 40% 98%;
   --border: 214.3 31.8% 91.4%;
   --input: 214.3 31.8% 91.4%;
-  --ring: 173 80% 28%;
+  --ring: 161.4 93.5% 30.4%;
   --radius: 0.75rem;
 }
 
@@ -47,6 +72,90 @@
   --ring: 158 64% 52%;
 }
 
+html[data-accent-theme="ocean"] {
+  --brand-50: #eff6ff;
+  --brand-100: #dbeafe;
+  --brand-200: #bfdbfe;
+  --brand-300: #93c5fd;
+  --brand-400: #60a5fa;
+  --brand-500: #3b82f6;
+  --brand-600: #2563eb;
+  --brand-700: #1d4ed8;
+  --brand-800: #1e40af;
+  --brand-900: #1e3a8a;
+  --brand-950: #172554;
+  --primary: 221.2 83.2% 53.3%;
+  --ring: 221.2 83.2% 53.3%;
+}
+
+html[data-accent-theme="cyan"] {
+  --brand-50: #ecfeff;
+  --brand-100: #cffafe;
+  --brand-200: #a5f3fc;
+  --brand-300: #67e8f9;
+  --brand-400: #22d3ee;
+  --brand-500: #06b6d4;
+  --brand-600: #0891b2;
+  --brand-700: #0e7490;
+  --brand-800: #155e75;
+  --brand-900: #164e63;
+  --brand-950: #083344;
+  --primary: 191.6 91.4% 36.5%;
+  --ring: 191.6 91.4% 36.5%;
+}
+
+html[data-accent-theme="indigo"] {
+  --brand-50: #eef2ff;
+  --brand-100: #e0e7ff;
+  --brand-200: #c7d2fe;
+  --brand-300: #a5b4fc;
+  --brand-400: #818cf8;
+  --brand-500: #6366f1;
+  --brand-600: #4f46e5;
+  --brand-700: #4338ca;
+  --brand-800: #3730a3;
+  --brand-900: #312e81;
+  --brand-950: #1e1b4b;
+  --primary: 243.4 75.4% 58.6%;
+  --ring: 243.4 75.4% 58.6%;
+}
+
+html[data-accent-theme="graphite"] {
+  --brand-50: #f8fafc;
+  --brand-100: #f1f5f9;
+  --brand-200: #e2e8f0;
+  --brand-300: #cbd5e1;
+  --brand-400: #94a3b8;
+  --brand-500: #64748b;
+  --brand-600: #475569;
+  --brand-700: #334155;
+  --brand-800: #1e293b;
+  --brand-900: #0f172a;
+  --brand-950: #020617;
+  --primary: 215.3 19.3% 34.5%;
+  --ring: 215.3 19.3% 34.5%;
+}
+
+html.dark[data-accent-theme="ocean"] {
+  --primary: 217.2 91.2% 59.8%;
+  --ring: 217.2 91.2% 59.8%;
+}
+
+html.dark[data-accent-theme="cyan"] {
+  --primary: 187.9 85.7% 53.3%;
+  --ring: 187.9 85.7% 53.3%;
+}
+
+html.dark[data-accent-theme="indigo"] {
+  --primary: 234.5 89.5% 73.9%;
+  --ring: 234.5 89.5% 73.9%;
+}
+
+html.dark[data-accent-theme="graphite"] {
+  --primary: 215 20.2% 65.1%;
+  --ring: 215 20.2% 65.1%;
+}
+
 * { border-color: hsl(var(--border)); }
 
 body {
@@ -65,6 +174,65 @@ body {
 .mail-html iframe,
 .mail-html img {
   max-width: 100%;
+}
+
+[data-admin-page] .rounded-xl,
+[data-admin-page] .rounded-2xl {
+  border-radius: 0.5rem;
+}
+
+[data-admin-page] :is(input, textarea, button, select) {
+  letter-spacing: 0;
+}
+
+[data-admin-page] {
+  scrollbar-color: hsl(var(--border)) transparent;
+}
+
+[data-admin-page] [data-slot="card"] {
+  border-color: hsl(var(--border));
+}
+
+[data-admin-page] table {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-admin-page] table thead {
+  background: hsl(var(--muted) / 0.45);
+}
+
+[data-admin-page] table thead th {
+  height: 2.75rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+[data-admin-page] table tbody tr {
+  transition: background-color 150ms ease;
+}
+
+[data-admin-page] table tbody tr:hover {
+  background: hsl(var(--muted) / 0.32);
+}
+
+[data-admin-page] table tbody td {
+  vertical-align: middle;
+}
+
+[data-admin-page] section {
+  scroll-margin-top: 1rem;
+}
+
+[data-admin-page] .admin-master-list {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+@media (max-width: 639px) {
+  [data-admin-page] [data-slot="card-header"] {
+    padding: 1rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
